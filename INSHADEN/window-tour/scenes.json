@@ -1,0 +1,19 @@
+{
+  "homes": [
+    {"id": "homeA", "name": "Home A"},
+    {"id": "homeB", "name": "Home B"}
+  ],
+  "scenes": [
+    {"id": "la", "home": "homeA", "room": "living-room", "panorama": "assets/panoramas/la_living-room_home-A.jpg", "defaultStyle": "layered", "styles": ["layered", "sheer", "linen"]},
+    {"id": "ka", "home": "homeA", "room": "kitchen", "panorama": "assets/panoramas/ka_kitchen_home-A.jpg", "defaultStyle": "roman", "styles": ["roman", "bamboo", "cellular"]},
+    {"id": "ba", "home": "homeA", "room": "bedroom", "panorama": "assets/panoramas/ba_bedroom_home-A.jpg", "defaultStyle": "blackout-roller", "styles": ["blackout-roller", "cellular", "linen"]},
+    {"id": "lb", "home": "homeB", "room": "living-room", "panorama": "assets/panoramas/lb_living-room_home-B.jpg", "defaultStyle": "zebra", "styles": ["zebra", "sheer", "layered"]},
+    {"id": "kb", "home": "homeB", "room": "kitchen", "panorama": "assets/panoramas/kb_kitchen_home-B.jpg", "defaultStyle": "bamboo", "styles": ["bamboo", "roman", "cellular"]},
+    {"id": "bb", "home": "homeB", "room": "bedroom", "panorama": "assets/panoramas/bb_bedroom_home-B.jpg", "defaultStyle": "velvet", "styles": ["velvet", "blackout-roller", "cellular"]}
+  ],
+  "notes": [
+    "Curtains move sideways; shades move vertically.",
+    "The six panorama assets and the viewer source are not included in this documentation-only commit.",
+    "Verify exact window coordinates and all room transitions in a real browser before release."
+  ]
+}
