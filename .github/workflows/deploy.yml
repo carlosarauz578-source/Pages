@@ -74,7 +74,7 @@ jobs:
           fi
 
           # Add the user's newly organized supplier images by product category.
-          if [ -f INSHADEN/INSHADEN_supplier_media_organized.zip ]; then
+          if [ "${INSHADEN_ADD_SUPPLIER_GALLERY:-false}" = "true" ] && [ -f INSHADEN/INSHADEN_supplier_media_organized.zip ]; then
             python - <<'PY'
           from pathlib import Path
           from zipfile import ZipFile
