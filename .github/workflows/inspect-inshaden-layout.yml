@@ -1,0 +1,38 @@
+name: Inspect INSHADEN media layout
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inspect layout selectors
+        run: |
+          mkdir -p /tmp/release
+          unzip -oq INSHADEN/INSHADEN-deploy-ready.zip -d /tmp/release
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          root=Path('/tmp/release/INSHADEN')
+          for file in ['css/main.css','index.html','js/main.js']:
+              p=root/file
+              s=p.read_text(errors='replace')
+              print('===',file,'===')
+              if file.endswith('.css'):
+                  for sel in ['#vids','#shp','.vid','.shp']:
+                      for m in re.finditer(re.escape(sel),s):
+                          print(s[max(0,m.start()-100):min(len(s),m.end()+500)])
+              elif file.endswith('index.html'):
+                  for key in ['id="vids"','id="shp"']:
+                      pos=s.find(key)
+                      print(key, s[max(0,pos-250):pos+300] if pos>=0 else 'not found')
+              else:
+                  for key in ['const MV=','$("#vids")','$("#shp")','querySelectorAll(".vid video")']:
+                      pos=s.find(key)
+                      print(key, s[max(0,pos-150):pos+1400] if pos>=0 else 'not found')
+          PY
