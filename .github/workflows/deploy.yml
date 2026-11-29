@@ -376,9 +376,16 @@ jobs:
               with z.open(name) as src:
                   html = src.read().decode("utf-8")
 
-          # The existing 360 tour is already included in the published site.
-          html = html.replace('var TOUR_URL="";', 'var TOUR_URL="window-tour.html";')
-          html = html.replace("360° tour — coming soon", "Explore the 360° room ↗")
+          # Replace the ZIP's embedded demo iframe with the full, dedicated
+          # 360-degree Window Tour already maintained in INSHADEN/window-tour.html.
+          tour_iframe = r'<iframe id="tourFrame" title="INSHADEN 360 degree Window Tour" loading="lazy" src="window-tour.html" style="display:block;width:100%;height:min(88vh,760px);min-height:560px;border:0" allow="fullscreen"></iframe>'
+          html, count = re.subn(r'<iframe\\b(?=[^>]*\\bid=["\\']tourFrame["\\'])[^>]*>.*?</iframe>', lambda _: tour_iframe, html, count=1, flags=re.S|re.I)
+          if count != 1:
+              raise SystemExit("Could not find the ZIP's Window Tour iframe to connect the dedicated 360 tour.")
+          html = html.replace('id="tourBtn" class="btn" href="#tour" aria-disabled="true"', 'id="tourBtn" class="btn" href="window-tour.html"')
+          html = html.replace('360° tour — coming soon', 'Explore the 360° room ↗')
+          if not Path("_site/window-tour.html").is_file():
+              raise SystemExit("Dedicated 360 tour file is missing from the INSHADEN site build.")
 
           # Bring forward the reference galleries and motorized-curtain artwork
           # already integrated into the previous INSHADEN release.
