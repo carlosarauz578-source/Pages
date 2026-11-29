@@ -1,0 +1,38 @@
+name: Diagnose INSHADEN source packages
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: write
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inspect source versions without deploying
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/prototype /tmp/release
+          unzip -oq INSHADEN/INSHADEN-prototype-1.zip -d /tmp/prototype
+          unzip -oq INSHADEN/INSHADEN-deploy-ready.zip -d /tmp/release
+          python3 - <<'PY'
+          from pathlib import Path
+          terms = ["coming soon", "find your shade", "see it in motion", "beyond the rectangle", "shop now", "explore products"]
+          for label, root in [("FOLDER", Path("INSHADEN")), ("PROTOTYPE ZIP", Path("/tmp/prototype")), ("DEPLOY-READY ZIP", Path("/tmp/release"))]:
+              print("\\n===== " + label + " =====")
+              files = list(root.rglob("*.html")) + list(root.rglob("*.htm"))
+              for p in files:
+                  try: s = p.read_text(errors="ignore")
+                  except Exception: continue
+                  low = s.lower()
+                  found = [t for t in terms if t in low]
+                  if found or p.name.lower() == "index.html":
+                      print(f"FILE: {p} | bytes={p.stat().st_size} | markers={found}")
+                      for term in ("coming soon", "find your shade", "see it in motion", "beyond the rectangle"):
+                          if term in low:
+                              i = low.index(term)
+                              print("  " + s[max(0,i-90):i+180].replace("\\n"," ")[:270])
+          PY
