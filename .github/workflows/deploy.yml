@@ -73,6 +73,69 @@ jobs:
             fi
           fi
 
+          # Add the user's newly organized supplier images by product category.
+          if [ -f INSHADEN/INSHADEN_supplier_media_organized.zip ]; then
+            python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          import re, shutil
+
+          archive = Path("INSHADEN/INSHADEN_supplier_media_organized.zip")
+          out = Path("_site/assets/img/supplier-categories")
+          out.mkdir(parents=True, exist_ok=True)
+          categories = {
+              "01-cellular-day-night": ("cellular-day-night", "Cellular & Day-Night Shades"),
+              "02-zebra-blinds": ("zebra-blinds", "Zebra Blinds"),
+              "03-roman-woven-vertical-curtains": ("roman-woven-vertical", "Roman, Woven & Vertical"),
+              "04-smart-control-graphics": ("smart-control", "Smart Control"),
+              "05-measuring-guides": ("measuring-guides", "Measuring Guides"),
+          }
+          cards = []
+          total = 0
+          with ZipFile(archive) as z:
+              for folder, (slug, title) in categories.items():
+                  files = [i for i in z.infolist()
+                           if not i.is_dir() and i.filename.split("/")[-2:-1] == [folder]
+                           and Path(i.filename).suffix.lower() in {".png", ".jpg", ".jpeg", ".webp"}]
+                  files.sort(key=lambda i: i.filename.lower())
+                  images = []
+                  for n, item in enumerate(files, 1):
+                      ext = Path(item.filename).suffix.lower()
+                      name = f"{slug}-{n:02d}{ext}"
+                      target = out / name
+                      with z.open(item) as src, target.open("wb") as dst:
+                          shutil.copyfileobj(src, dst)
+                      images.append((name, n))
+                      total += 1
+                  if images:
+                      gallery = "".join(
+                          f'<figure class="supplier-media-item"><img src="assets/img/supplier-categories/{name}" alt="{title} product example {n}" loading="lazy"></figure>'
+                          for name, n in images
+                      )
+                      cards.append(
+                          f'<article class="supplier-category"><div class="supplier-category-head"><span>INSHADEN COLLECTION</span><h3>{title}</h3><p>{len(images)} curated visual examples</p></div><div class="supplier-media-grid">{gallery}</div></article>'
+                      )
+
+          if not cards:
+              raise SystemExit("No categorized supplier images were found in the uploaded archive.")
+          section = (
+              '<section class="supplier-collections" id="product-categories">'
+              '<div class="supplier-collections-intro"><p class="eyebrow">EXPLORE BY PRODUCT TYPE</p>'
+              '<h2>See the details<br><em>in every style.</em></h2>'
+              '<p>Browse visual examples grouped by window-treatment category, from layered cellular shades to smart controls and measuring essentials.</p></div>'
+              + "".join(cards) + '</section>'
+          )
+          html_path = Path("_site/index.html")
+          html = html_path.read_text()
+          if 'id="product-categories"' not in html:
+              if "</main>" not in html:
+                  raise SystemExit("Could not locate the main page insertion point.")
+              html = html.replace("</main>", section + "\\n</main>", 1)
+              html_path.write_text(html)
+          print(f"Integrated {total} supplier images across {len(cards)} product categories.")
+          PY
+          fi
+
           # Keep the inspiration section focused on voice and woven-fabric demos.
           # Place skylight and blackout clips in the "Beyond the rectangle" section.
           python - <<'PY'
@@ -102,6 +165,23 @@ jobs:
           PY
           # Display every product and special-window photo without cropping its subject.
           cat >> _site/css/main.css <<'CSS'
+          /* Organized supplier image collections, preserving existing media and videos. */
+          .supplier-collections { padding: 88px 8.5%; background: linear-gradient(135deg,#f6f3eb,#e5e9df); }
+          .supplier-collections-intro { max-width: 680px; margin: 0 auto 42px; text-align: center; }
+          .supplier-collections-intro h2 { font: clamp(42px,4.8vw,62px)/1.04 "Playfair Display",serif; font-weight: 500; color: #303b31; margin: 18px 0; }
+          .supplier-collections-intro h2 em { color: #839078; }
+          .supplier-collections-intro > p:last-child { font-size: 12px; line-height: 1.9; color: #6f786d; }
+          .supplier-category { margin: 38px 0 0; padding: 26px; background: rgba(250,249,244,.78); border: 1px solid rgba(112,126,100,.18); }
+          .supplier-category-head { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:8px 18px; margin-bottom:18px; }
+          .supplier-category-head span { font-size:8px; letter-spacing:.15em; color:#7b856f; font-weight:700; }
+          .supplier-category-head h3 { flex:1 1 220px; font:26px "Playfair Display",serif; font-weight:500; color:#344235; margin:0; }
+          .supplier-category-head p { font-size:9px; color:#85877e; margin:0; }
+          .supplier-media-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+          .supplier-media-item { margin:0; background:#eeece4; border:1px solid #e1dfd5; min-width:0; aspect-ratio:4/3; overflow:hidden; }
+          .supplier-media-item img { width:100%; height:100%; object-fit:contain; object-position:center; padding:5px; }
+          @media(max-width:800px) { .supplier-collections { padding:68px 6%; } .supplier-media-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .supplier-category { padding:18px; } }
+          @media(max-width:420px) { .supplier-media-grid { gap:8px; } .supplier-category-head h3 { font-size:22px; } }
+
           /* INSHADEN image layout: show complete product and architectural photos. */
           #prods .card > img {
             aspect-ratio: 1 / 1;
@@ -143,6 +223,16 @@ jobs:
           if missing:
               raise SystemExit("Missing INSHADEN media: " + ", ".join(missing))
           print(f"Verified {len(required)} INSHADEN image/video assets.")
+          PY
+
+          # Verify all category images from the organized supplier archive were deployed.
+          python - <<'PY'
+          from pathlib import Path
+          root = Path("_site/assets/img/supplier-categories")
+          expected = list(root.glob("*")) if root.exists() else []
+          if len(expected) < 30:
+              raise SystemExit(f"Expected at least 30 categorized supplier images, found {len(expected)}.")
+          print(f"Verified {len(expected)} categorized supplier images.")
           PY
 
           node --check _site/js/main.js
