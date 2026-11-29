@@ -37,6 +37,7 @@ jobs:
           mkdir -p /tmp/inshaden-release/INSHADEN/assets /tmp/inshaden-release/INSHADEN/products
           cp INSHADEN/assets/motorized-curtain-rod-feature.svg /tmp/inshaden-release/INSHADEN/assets/
           cp INSHADEN/products/motorized-curtain-rod.html /tmp/inshaden-release/INSHADEN/products/
+          cp "INSHADEN/products/Motorized Curtain.png" /tmp/inshaden-release/INSHADEN/products/
           python3 - <<'PY'
           from pathlib import Path
 
