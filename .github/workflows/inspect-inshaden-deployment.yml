@@ -1,0 +1,28 @@
+name: Inspect INSHADEN deployment package
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/inspect-inshaden-deployment.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: List deployed package
+        shell: bash
+        run: |
+          set -euo pipefail
+          unzip -t INSHADEN/INSHADEN-deploy-ready.zip | tail -n 2
+          echo "===== DEPLOY PACKAGE CONTENTS ====="
+          unzip -Z1 INSHADEN/INSHADEN-deploy-ready.zip
+          echo "===== VIDEO REFERENCES IN CURRENT SITE ====="
+          grep -Ein 'sky\.mp4|dark\.mp4|voice\.mp4|woven\.mp4|video|beyond the rectangle' INSHADEN/index.html INSHADEN/styles.css INSHADEN/script.js || true
+          echo "===== VIEWER DEPENDENCIES ====="
+          grep -Ein 'scenes\.json|assets/panoramas|\.jpg|\.webp|three\.js|<script|<link' INSHADEN/window-tour/viewer/smart-window-tour_dev.html | head -n 100 || true
