@@ -183,7 +183,7 @@ jobs:
           if n1 != 1:
               raise SystemExit("Could not safely locate the existing inspiration video renderer")
           shp_pattern = r'\$\("#shp"\)\.innerHTML=.*?\.join\(""\);'
-          shp_replacement = r'''$("#shp").innerHTML=[["video","sick","Sick","Original sick.mp4 video."],["video","dark","Blackout in action","A room going dark as the shade closes."],["image","210946","Beyond the rectangle","Architectural windows with cellular shades."],["image","211001","Arched window solutions","Shaped shades for distinctive openings."]].map(d=>d[0]==="video"?`<figure class="vid"><video src="assets/video/${d[1]}.mp4" controls autoplay muted loop playsinline preload="metadata" aria-label="${d[2]}"><source src="assets/video/${d[1]}.mp4" type="video/mp4"></video><figcaption><b>${d[2]}</b><span>${d[3]}</span></figcaption></figure>`:`<figure class="vid"><img src="assets/img/inshaden-reference/Beyond-the-rectangle-${d[1]}.png" alt="${d[2]}" loading="lazy"><figcaption><b>${d[2]}</b><span>${d[3]}</span></figcaption></figure>`).join("");'''
+          shp_replacement = r'''$("#shp").innerHTML=[["video","sky","Sky","Original sky.mp4 video."],["video","dark","Blackout in action","A room going dark as the shade closes."],["image","210946","Beyond the rectangle","Architectural windows with cellular shades."],["image","211001","Arched window solutions","Shaped shades for distinctive openings."]].map(d=>d[0]==="video"?`<figure class="vid"><video src="assets/video/${d[1]}.mp4" controls autoplay muted loop playsinline preload="metadata" aria-label="${d[2]}"><source src="assets/video/${d[1]}.mp4" type="video/mp4"></video><figcaption><b>${d[2]}</b><span>${d[3]}</span></figcaption></figure>`:`<figure class="vid"><img src="assets/img/inshaden-reference/Beyond-the-rectangle-${d[1]}.png" alt="${d[2]}" loading="lazy"><figcaption><b>${d[2]}</b><span>${d[3]}</span></figcaption></figure>`).join("");'''
           js, n2 = re.subn(shp_pattern, lambda _: shp_replacement, js, count=1, flags=re.S)
           if n2 != 1:
               raise SystemExit("Could not safely locate the existing special-shapes renderer")
@@ -269,26 +269,26 @@ jobs:
           @media(max-width:700px) { .bath-session { padding:64px 6%; } .bath-session-grid { grid-template-columns:1fr; } .bath-session-grid img { height:auto; max-height:520px; } }
           CSS
 
-          # Ensure the original sick video is available under its exact filename.
+          # Ensure the original sky video is available under its exact filename.
           python - <<'PY'
           from pathlib import Path
           from zipfile import ZipFile
           import shutil
-          target = Path("_site/assets/video/sick.mp4")
+          target = Path("_site/assets/video/sky.mp4")
           if not target.exists():
               for archive in [Path("INSHADEN/INSHADEN-deploy-ready.zip"), Path("INSHADEN/INSHADEN-prototype-1.zip"), Path("INSHADEN/INSHADEN_remaining_part1.zip"), Path("INSHADEN/INSHADEN_remaining_part2.zip")]:
                   if not archive.exists():
                       continue
                   with ZipFile(archive) as z:
-                      matches = [n for n in z.namelist() if Path(n).name.lower() == "sick.mp4"]
+                      matches = [n for n in z.namelist() if Path(n).name.lower() == "sky.mp4"]
                       if matches:
                           target.parent.mkdir(parents=True, exist_ok=True)
                           with z.open(matches[0]) as src, target.open("wb") as dst:
                               shutil.copyfileobj(src, dst)
                           break
           if not target.exists():
-              raise SystemExit("Original sick.mp4 not found in deploy package or uploaded ZIP archives.")
-          print("Verified original sick.mp4.")
+              raise SystemExit("Original sky.mp4 not found in deploy package or uploaded ZIP archives.")
+          print("Verified original sky.mp4.")
           PY
 
           # Fail the deployment if any image/video referenced by the live page is missing.
@@ -300,7 +300,7 @@ jobs:
               "img/roller.jpg", "img/sheer.jpg", "img/gable.jpg", "img/roof.jpg",
               "img/tour.jpg", "img/c0.jpg", "img/c1.jpg", "img/c2.jpg", "img/c3.jpg",
               "img/c4.jpg", "img/c5.jpg", "video/inshaden-hero-scrub.mp4",
-              "video/voice.mp4", "video/woven.mp4", "video/sick.mp4", "video/dark.mp4",
+              "video/voice.mp4", "video/woven.mp4", "video/sky.mp4", "video/dark.mp4",
           ]
           missing = [name for name in required if not (root / name).is_file()]
           if missing:
