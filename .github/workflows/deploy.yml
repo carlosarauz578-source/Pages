@@ -254,7 +254,18 @@ jobs:
             #prods .card > img { padding: 8px; }
             #shp .card > img { padding: 8px; }
           }
-          CSS
+                    /* Original INSHADEN reference galleries */
+          #shp .vid img { width:100%; height:100%; min-height:240px; object-fit:contain; background:#f1efe9; border-radius:12px; }
+          .bath-session { padding:88px 8.5%; background:#f3f0e8; }
+          .bath-session-heading { max-width:680px; margin:0 auto 38px; text-align:center; }
+          .bath-session-heading h2 { font:clamp(40px,4.6vw,60px)/1.05 "Playfair Display",serif; color:#303b31; margin:16px 0; }
+          .bath-session-heading h2 em { color:#839078; }
+          .bath-session-heading p:last-child { color:#73796e; font-size:13px; line-height:1.8; }
+          .bath-session-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; max-width:1180px; margin:auto; }
+          .bath-session-grid figure { margin:0; background:#fff; padding:10px; border:1px solid #e4e0d6; }
+          .bath-session-grid img { width:100%; height:420px; object-fit:contain; background:#eeeae1; }
+          .bath-session-grid figcaption { padding:12px 6px 4px; color:#60695d; font-size:11px; letter-spacing:.04em; }
+          @media(max-width:700px) { .bath-session { padding:64px 6%; } .bath-session-grid { grid-template-columns:1fr; } .bath-session-grid img { height:auto; max-height:520px; } }
 
           # Fail the deployment if any image/video referenced by the live page is missing.
           python - <<'PY'
