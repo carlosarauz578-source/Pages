@@ -81,12 +81,12 @@ jobs:
           js_path = Path("_site/js/main.js")
           js = js_path.read_text()
           vids_pattern = r'\$\("#vids"\)\.innerHTML=.*?\.join\(""\);'
-          vids_replacement = r'''$("#vids").innerHTML=[["voice","Smart control, your way","Remote and voice-assistant control, as shown in a supplier demo."],["woven","Woven & Roman shades","Natural textures, fabric samples and remote control."]].map(d=>`<figure class="vid"><video data-s="assets/video/${d[0]}.mp4" muted loop playsinline preload="none" aria-label="${d[1]}"></video><figcaption><b>${d[1]}</b><span>${d[2]}</span></figcaption></figure>`).join("");'''
+          vids_replacement = r'''$("#vids").innerHTML=[["voice","Smart control, your way","Remote and voice-assistant control, as shown in a supplier demo."],["woven","Woven & Roman shades","Natural textures, fabric samples and remote control."]].map(d=>`<figure class="vid"><video data-s="assets/video/${d[0]}.mp4" autoplay muted loop playsinline preload="none" aria-label="${d[1]}"></video><figcaption><b>${d[1]}</b><span>${d[2]}</span></figcaption></figure>`).join("");'''
           js, n1 = re.subn(vids_pattern, lambda _: vids_replacement, js, count=1, flags=re.S)
           if n1 != 1:
               raise SystemExit("Could not safely locate the existing inspiration video renderer")
           shp_pattern = r'\$\("#shp"\)\.innerHTML=.*?\.join\(""\);'
-          shp_replacement = r'''$("#shp").innerHTML=[["sky","Skylight shades","A shade that follows the slope of a roof window."],["dark","Blackout in action","A room going dark as the shade closes."]].map(d=>`<figure class="vid"><video data-s="assets/video/${d[0]}.mp4" muted loop playsinline preload="none" aria-label="${d[1]}"></video><figcaption><b>${d[1]}</b><span>${d[2]}</span></figcaption></figure>`).join("");'''
+          shp_replacement = r'''$("#shp").innerHTML=[["sky","Skylight shades","A shade that follows the slope of a roof window."],["dark","Blackout in action","A room going dark as the shade closes."]].map(d=>`<figure class="vid"><video data-s="assets/video/${d[0]}.mp4" autoplay muted loop playsinline preload="none" aria-label="${d[1]}"></video><figcaption><b>${d[1]}</b><span>${d[2]}</span></figcaption></figure>`).join("");'''
           js, n2 = re.subn(shp_pattern, lambda _: shp_replacement, js, count=1, flags=re.S)
           if n2 != 1:
               raise SystemExit("Could not safely locate the existing special-shapes renderer")
