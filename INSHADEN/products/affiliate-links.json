@@ -7,10 +7,10 @@
       "name": "Motorized Curtain Rod",
       "retailer": "EaseEase Curtains",
       "category": "Motorized curtain track",
-      "purchase_url": "https://easeeasecurtains.com/products/motorized-curtain-rod?ref=imltbvso",
-      "url_type": "affiliate_tracking_url",
-      "tracking_parameter_present": true,
-      "verification_status": "Provided by site owner; affiliate attribution and current product availability not independently verified",
+      "purchase_url": "https://easeeasecurtains.com/products/motorized-curtain-rod",
+      "url_type": "direct_product_url",
+      "tracking_parameter_present": false,
+      "verification_status": "Direct product URL supplied by site owner; affiliate tracking parameter not included",
       "website_status": "Registered for catalog management; not yet connected to a product card",
       "notes": "Describe accurately as a horizontal motorized curtain track. Do not present it as a roller shade."
     }
