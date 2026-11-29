@@ -34,6 +34,9 @@ jobs:
           test -f INSHADEN/INSHADEN-deploy-ready.zip
           unzip -q INSHADEN/INSHADEN-deploy-ready.zip -d /tmp/inshaden-release
           test -d /tmp/inshaden-release/INSHADEN
+          mkdir -p /tmp/inshaden-release/INSHADEN/assets /tmp/inshaden-release/INSHADEN/products
+          cp INSHADEN/assets/motorized-curtain-rod-feature.svg /tmp/inshaden-release/INSHADEN/assets/
+          cp INSHADEN/products/motorized-curtain-rod.html /tmp/inshaden-release/INSHADEN/products/
           python3 - <<'PY'
           from pathlib import Path
 
@@ -73,6 +76,19 @@ jobs:
               if "</head>" not in html:
                   raise SystemExit("HTML head closing tag was not found; refusing to publish without the verification tag.")
               html = html.replace("</head>", f"  {verification_tag}\n</head>", 1)
+          campaign_section = """
+          <section id="inshaden-motorized-curtain" style="padding:64px 7%;background:#f1eee7;color:#344235">
+            <div style="max-width:1180px;margin:auto;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(260px,.85fr);gap:34px;align-items:center">
+              <a href="products/motorized-curtain-rod.html" aria-label="Explore the INSHADEN Motorized Curtain Rod"><img src="assets/motorized-curtain-rod-feature.svg" alt="INSHADEN Motorized Curtain Rod — Smart control. Elegant living." loading="lazy" style="display:block;width:100%;height:auto;border-radius:4px"></a>
+              <div><p style="font-size:11px;letter-spacing:.18em;color:#8b765a">THE INSHADEN EDIT · SMART HOME LIVING</p><h2 style="font:clamp(30px,4vw,48px) Georgia,serif;margin:12px 0">Motorized Curtain Rod</h2><p style="line-height:1.8;color:#687267">A motorized curtain track designed to move curtains horizontally across windows and sliding-door openings. Review available track lengths, motor configurations and control options before ordering.</p><a href="products/motorized-curtain-rod.html" style="display:inline-block;margin-top:12px;padding:15px 22px;background:#344538;color:white;text-decoration:none;font-size:11px;letter-spacing:.12em">EXPLORE THIS PRODUCT ↗</a></div>
+            </div>
+          </section>
+          <style>@media(max-width:700px){#inshaden-motorized-curtain>div{grid-template-columns:1fr!important}}</style>
+          """
+          if "id='inshaden-motorized-curtain'" not in html and 'id="inshaden-motorized-curtain"' not in html:
+              if "</body>" not in html:
+                  raise SystemExit("HTML body closing tag was not found; refusing to publish the campaign section.")
+              html = html.replace("</body>", campaign_section + "\\n</body>", 1)
           page.write_text(html, encoding="utf-8")
 
           js_path = root / "js" / "main.js"
