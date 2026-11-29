@@ -267,6 +267,29 @@ jobs:
           .bath-session-grid img { width:100%; height:420px; object-fit:contain; background:#eeeae1; }
           .bath-session-grid figcaption { padding:12px 6px 4px; color:#60695d; font-size:11px; letter-spacing:.04em; }
           @media(max-width:700px) { .bath-session { padding:64px 6%; } .bath-session-grid { grid-template-columns:1fr; } .bath-session-grid img { height:auto; max-height:520px; } }
+          CSS
+
+          # Ensure the original sick video is available under its exact filename.
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          import shutil
+          target = Path("_site/assets/video/sick.mp4")
+          if not target.exists():
+              for archive in [Path("INSHADEN/INSHADEN-deploy-ready.zip"), Path("INSHADEN/INSHADEN_remaining_part1.zip"), Path("INSHADEN/INSHADEN_remaining_part2.zip")]:
+                  if not archive.exists():
+                      continue
+                  with ZipFile(archive) as z:
+                      matches = [n for n in z.namelist() if Path(n).name.lower() == "sick.mp4"]
+                      if matches:
+                          target.parent.mkdir(parents=True, exist_ok=True)
+                          with z.open(matches[0]) as src, target.open("wb") as dst:
+                              shutil.copyfileobj(src, dst)
+                          break
+          if not target.exists():
+              raise SystemExit("Original sick.mp4 not found in deploy package or uploaded ZIP archives.")
+          print("Verified original sick.mp4.")
+          PY
 
           # Fail the deployment if any image/video referenced by the live page is missing.
           python - <<'PY'
