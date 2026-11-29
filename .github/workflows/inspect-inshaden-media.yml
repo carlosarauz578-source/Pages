@@ -1,0 +1,69 @@
+name: Inspect INSHADEN media archives
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/inspect-inshaden-media.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  extract-media:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Find requested screenshots inside INSHADEN ZIP archives
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p media-inspection/images
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          import shutil
+
+          root = Path("INSHADEN")
+          out = Path("media-inspection")
+          wanted = ("210946", "211001", "211143", "211123")
+          image_exts = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".avif"}
+          matches = []
+          inventory = []
+
+          for archive in sorted(root.glob("*.zip")):
+              try:
+                  with ZipFile(archive) as z:
+                      for item in z.infolist():
+                          if item.is_dir():
+                              continue
+                          name = item.filename
+                          suffix = Path(name).suffix.lower()
+                          if suffix not in image_exts:
+                              continue
+                          inventory.append(f"{archive.name}\t{name}")
+                          if any(key in Path(name).name for key in wanted):
+                              safe_name = f"{archive.stem}__{Path(name).name}"
+                              target = out / "images" / safe_name
+                              with z.open(item) as src, target.open("wb") as dst:
+                                  shutil.copyfileobj(src, dst)
+                              matches.append(f"{archive.name}\t{name}\t{target.as_posix()}")
+              except Exception as exc:
+                  print(f"Could not inspect {archive.name}: {exc}")
+
+          (out / "image-inventory.tsv").write_text("\n".join(inventory), encoding="utf-8")
+          (out / "matches.tsv").write_text("\n".join(matches), encoding="utf-8")
+          print(f"Indexed {len(inventory)} images; extracted {len(matches)} requested matches.")
+          PY
+
+      - name: Upload inspection results
+        uses: actions/upload-artifact@v4
+        with:
+          name: inshaden-media-inspection
+          path: media-inspection/
+          if-no-files-found: error
+          retention-days: 3
