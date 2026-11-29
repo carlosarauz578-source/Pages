@@ -128,9 +128,9 @@ jobs:
           html_path = Path("_site/index.html")
           html = html_path.read_text()
           if 'id="product-categories"' not in html:
-              if "</main>" not in html:
-                  raise SystemExit("Could not locate the main page insertion point.")
-              html = html.replace("</main>", section + "\\n</main>", 1)
+              if "<footer" not in html:
+                  raise SystemExit("Could not locate the footer insertion point.")
+              html = html.replace("<footer", section + "\\n<footer", 1)
               html_path.write_text(html)
           print(f"Integrated {total} supplier images across {len(cards)} product categories.")
           PY
