@@ -326,7 +326,7 @@ jobs:
                 img.src = 'products/Motorized%20Curtain.png';
                 img.alt = 'INSHADEN motorized curtains and tracks';
                 img.loading = 'lazy';
-                img.style.cssText = 'display:block;width:100%;height:auto;max-height:560px;object-fit:contain;margin-top:18px;border-radius:10px';
+                img.style.cssText = 'display:block;width:116%;max-width:none;height:auto;max-height:700px;object-fit:contain;margin:18px 0 0 -8%;border-radius:10px';
                 if (placeholder) placeholder.replaceWith(img);
                 else heading.insertAdjacentElement('afterend', img);
               }
