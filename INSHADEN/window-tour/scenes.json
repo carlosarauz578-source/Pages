@@ -1,19 +1,12 @@
 {
-  "homes": [
-    {"id": "homeA", "name": "Home A"},
-    {"id": "homeB", "name": "Home B"}
-  ],
-  "scenes": [
-    {"id": "la", "home": "homeA", "room": "living-room", "panorama": "assets/panoramas/la_living-room_home-A.jpg", "defaultStyle": "layered", "styles": ["layered", "sheer", "linen"]},
-    {"id": "ka", "home": "homeA", "room": "kitchen", "panorama": "assets/panoramas/ka_kitchen_home-A.jpg", "defaultStyle": "roman", "styles": ["roman", "bamboo", "cellular"]},
-    {"id": "ba", "home": "homeA", "room": "bedroom", "panorama": "assets/panoramas/ba_bedroom_home-A.jpg", "defaultStyle": "blackout-roller", "styles": ["blackout-roller", "cellular", "linen"]},
-    {"id": "lb", "home": "homeB", "room": "living-room", "panorama": "assets/panoramas/lb_living-room_home-B.jpg", "defaultStyle": "zebra", "styles": ["zebra", "sheer", "layered"]},
-    {"id": "kb", "home": "homeB", "room": "kitchen", "panorama": "assets/panoramas/kb_kitchen_home-B.jpg", "defaultStyle": "bamboo", "styles": ["bamboo", "roman", "cellular"]},
-    {"id": "bb", "home": "homeB", "room": "bedroom", "panorama": "assets/panoramas/bb_bedroom_home-B.jpg", "defaultStyle": "velvet", "styles": ["velvet", "blackout-roller", "cellular"]}
-  ],
-  "notes": [
-    "Curtains move sideways; shades move vertically.",
-    "The six panorama assets and the viewer source are not included in this documentation-only commit.",
-    "Verify exact window coordinates and all room transitions in a real browser before release."
-  ]
+  "image_size": [1376, 768],
+  "note": "Window rects are [x,y,w,h] in panorama pixels (ESTIMATED by eye, they do not match perfectly: this is the known alignment problem). Hotspots x,y in pixels. 'look' = initial horizontal view position in pixels.",
+  "scenes": {
+    "la": {"home":"A","room":"Living room","image":"assets/panoramas/la_living-room_home-A.jpg","look":640,"windows":[[64,226,150,315],[1166,222,145,322]],"hotspots":[{"x":895,"y":395,"to":"ka"},{"x":640,"y":380,"to":"ba"}],"default_style":"layered","styles":["layered","sheer","zebra"]},
+    "ka": {"home":"A","room":"Kitchen","image":"assets/panoramas/ka_kitchen_home-A.jpg","look":690,"windows":[[555,272,140,158],[743,272,112,158]],"hotspots":[{"x":1305,"y":410,"to":"ba"},{"x":70,"y":390,"to":"la"}],"default_style":"roman","styles":["roman","bamboo","cell"]},
+    "ba": {"home":"A","room":"Bedroom","image":"assets/panoramas/ba_bedroom_home-A.jpg","look":1100,"windows":[[1015,222,176,342]],"hotspots":[{"x":545,"y":400,"to":"la"}],"default_style":"blackout","styles":["blackout","velvet","roman"],"fabric_rgb":[62,72,88]},
+    "lb": {"home":"B","room":"Living room","image":"assets/panoramas/lb_living-room_home-B.jpg","look":1050,"windows":[[910,262,62,215],[1012,228,120,260],[1170,218,155,270]],"hotspots":[{"x":25,"y":400,"to":"kb"},{"x":818,"y":370,"to":"bb"}],"default_style":"zebra","styles":["zebra","linen","roller"]},
+    "kb": {"home":"B","room":"Kitchen","image":"assets/panoramas/kb_kitchen_home-B.jpg","look":300,"windows":[[142,245,160,175],[347,250,123,170],[880,318,70,100]],"hotspots":[{"x":1130,"y":400,"to":"bb"},{"x":1230,"y":420,"to":"lb"}],"default_style":"bamboo","styles":["bamboo","cell","roller"]},
+    "bb": {"home":"B","room":"Bedroom","image":"assets/panoramas/bb_bedroom_home-B.jpg","look":1150,"windows":[[1118,226,178,292]],"hotspots":[{"x":245,"y":400,"to":"lb"}],"default_style":"velvet","styles":["velvet","blackout","linen"],"fabric_rgb":[56,82,88]}
+  }
 }
