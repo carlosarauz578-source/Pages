@@ -334,7 +334,7 @@ jobs:
               // Replace every remaining Coming soon label with a contact CTA:
               // these offerings can already be discussed with the INSHADEN team.
               const pending = [...document.querySelectorAll('p,span,div')]
-                .filter(el => el.children.length === 0 && /^coming soon\\.?$/i.test(el.textContent.trim()));
+                .filter(el => el.children.length === 0 && /^coming soon\.?$/i.test(el.textContent.trim()));
               for (const label of pending) {
                 const link = document.createElement('a');
                 link.className = 'button dark coming-soon-contact';
