@@ -113,49 +113,23 @@ jobs:
           js = js.replace(old_listener, 'v.play().catch(()=>{});v.addEventListener("loadedmetadata",tick);tick();', 1)
           product_card_injection = r"""
           ;(function(){
-            function addMotorizedCurtainCard(){
-              var headings = Array.prototype.slice.call(document.querySelectorAll("h1,h2,h3"));
-              var heading = headings.find(function(el){ return /explore\s+products/i.test((el.textContent || "").trim()); });
-              if (!heading) return;
-              var section = heading.closest("section") || heading.parentElement;
-              if (!section || section.querySelector('[data-inshaden-motorized-card="true"]')) return;
-              var candidates = Array.prototype.slice.call(section.querySelectorAll("article,.card,.product-card"));
-              var source = candidates.find(function(card){ return card.querySelector("img") && card.querySelector("a"); });
-              if (!source || !source.parentElement) return;
-              var card = source.cloneNode(true);
-              card.setAttribute("data-inshaden-motorized-card","true");
-              var img = card.querySelector("img");
-              if (img) { img.src = "products/Motorized%20Curtain.png"; img.alt = "INSHADEN Motorized Curtain Rod — Smart Control. Elegant Living."; }
-              var title = card.querySelector("h2,h3,h4");
-              if (title) title.textContent = "Motorized Curtain Rod";
-              var paragraphs = card.querySelectorAll("p");
-              if (paragraphs.length) paragraphs[0].textContent = "A motorized curtain track designed to move curtains horizontally across windows and sliding-door openings.";
-              var links = card.querySelectorAll("a");
-              if (links.length) {
-                links[0].href = "products/motorized-curtain-rod.html";
-                links[0].removeAttribute("target");
-                links[0].removeAttribute("rel");
-                var cta = links[links.length - 1];
-                cta.href = "https://easeeasecurtains.com/products/motorized-curtain-rod?ref=imltbvso";
-                cta.textContent = "SHOP NOW AT EASEEASE ↗";
-                cta.target = "_blank";
-                cta.rel = "noopener sponsored";
-              } else {
-                var cta = document.createElement("a");
-                cta.href = "https://easeeasecurtains.com/products/motorized-curtain-rod?ref=imltbvso";
-                cta.textContent = "SHOP NOW AT EASEEASE ↗";
-                cta.className = "btn p";
-                cta.target = "_blank";
-                cta.rel = "noopener sponsored";
-                card.appendChild(cta);
-              }
-              source.parentElement.appendChild(card);
-            }
-            if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", addMotorizedCurtainCard);
-            else addMotorizedCurtainCard();
+            const grid = document.querySelector("#prods");
+            if (!grid || document.querySelector("#product-motorized-curtain-rod")) return;
+            const card = document.createElement("article");
+            card.className = "card";
+            card.id = "product-motorized-curtain-rod";
+            card.innerHTML = `
+              <img src="products/Motorized%20Curtain.png" alt="INSHADEN Motorized Curtain Rod — Smart Control. Elegant Living." loading="lazy">
+              <div class="cb">
+                <span class="tag">MOTORIZED CURTAIN TRACK</span>
+                <h3>Motorized Curtain Rod</h3>
+                <p>A motorized curtain track designed to move curtains horizontally across windows and sliding-door openings.</p>
+                <a class="btn p" href="https://easeeasecurtains.com/products/motorized-curtain-rod?ref=imltbvso" target="_blank" rel="sponsored noopener noreferrer">SHOP NOW AT EASEEASE ↗</a>
+              </div>`;
+            grid.appendChild(card);
           })();
           """
-          js += "\n" + product_card_injection
+          js += "\\n" + product_card_injection
           js_path.write_text(js, encoding="utf-8")
           PY
           rm -rf _site/INSHADEN
