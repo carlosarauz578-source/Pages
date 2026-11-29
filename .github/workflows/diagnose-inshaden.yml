@@ -5,13 +5,12 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-  actions: write
 jobs:
   inspect:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Inspect source versions without deploying
+      - name: Inspect page scripts and dynamic sections
         shell: bash
         run: |
           set -euo pipefail
@@ -20,19 +19,20 @@ jobs:
           unzip -oq INSHADEN/INSHADEN-deploy-ready.zip -d /tmp/release
           python3 - <<'PY'
           from pathlib import Path
-          terms = ["coming soon", "find your shade", "see it in motion", "beyond the rectangle", "shop now", "explore products"]
-          for label, root in [("FOLDER", Path("INSHADEN")), ("PROTOTYPE ZIP", Path("/tmp/prototype")), ("DEPLOY-READY ZIP", Path("/tmp/release"))]:
+          terms = ["coming soon", "id=\\\"soon\\\"", "id=\\\"vids\\\"", "shop now", "href", "button", "product"]
+          roots = [("FOLDER", Path("INSHADEN")), ("PROTOTYPE ZIP", Path("/tmp/prototype")), ("DEPLOY-READY ZIP", Path("/tmp/release"))]
+          for label, root in roots:
               print("\\n===== " + label + " =====")
-              files = list(root.rglob("*.html")) + list(root.rglob("*.htm"))
-              for p in files:
+              for p in sorted(root.rglob("*")):
+                  if p.suffix.lower() not in (".js", ".html", ".json"): continue
                   try: s = p.read_text(errors="ignore")
                   except Exception: continue
                   low = s.lower()
-                  found = [t for t in terms if t in low]
-                  if found or p.name.lower() == "index.html":
-                      print(f"FILE: {p} | bytes={p.stat().st_size} | markers={found}")
-                      for term in ("coming soon", "find your shade", "see it in motion", "beyond the rectangle"):
+                  hits = [(t, low.count(t)) for t in terms if t in low]
+                  if hits and (p.suffix.lower() != ".js" or any(t in low for t in ("coming soon","id=\\\"soon\\\"","id=\\\"vids\\\""))):
+                      print(f"FILE: {p} | bytes={p.stat().st_size} | hits={hits}")
+                      for term in ("coming soon", "id=\\\"soon\\\"", "id=\\\"vids\\\""):
                           if term in low:
-                              i = low.index(term)
-                              print("  " + s[max(0,i-90):i+180].replace("\\n"," ")[:270])
+                              i=low.index(term)
+                              print("  " + s[max(0,i-180):i+360].replace("\\n"," ")[:540])
           PY
