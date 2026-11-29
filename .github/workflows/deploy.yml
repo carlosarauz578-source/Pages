@@ -276,7 +276,7 @@ jobs:
           import shutil
           target = Path("_site/assets/video/sick.mp4")
           if not target.exists():
-              for archive in [Path("INSHADEN/INSHADEN-deploy-ready.zip"), Path("INSHADEN/INSHADEN_remaining_part1.zip"), Path("INSHADEN/INSHADEN_remaining_part2.zip")]:
+              for archive in [Path("INSHADEN/INSHADEN-deploy-ready.zip"), Path("INSHADEN/INSHADEN-prototype-1.zip"), Path("INSHADEN/INSHADEN_remaining_part1.zip"), Path("INSHADEN/INSHADEN_remaining_part2.zip")]:
                   if not archive.exists():
                       continue
                   with ZipFile(archive) as z:
