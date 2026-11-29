@@ -183,7 +183,7 @@ jobs:
           if n1 != 1:
               raise SystemExit("Could not safely locate the existing inspiration video renderer")
           shp_pattern = r'\$\("#shp"\)\.innerHTML=.*?\.join\(""\);'
-          shp_replacement = r'''$("#shp").innerHTML=[["video","sky","Skylight shades","A shade that follows the slope of a roof window."],["video","dark","Blackout in action","A room going dark as the shade closes."],["image","210946","Beyond the rectangle","Architectural windows with cellular shades."],["image","211001","Arched window solutions","Shaped shades for distinctive openings."]].map(d=>d[0]==="video"?`<figure class="vid"><video data-s="assets/video/${d[1]}.mp4" autoplay muted loop playsinline preload="none" aria-label="${d[2]}"></video><figcaption><b>${d[2]}</b><span>${d[3]}</span></figcaption></figure>`:`<figure class="vid"><img src="assets/img/inshaden-reference/Beyond-the-rectangle-${d[1]}.png" alt="${d[2]}" loading="lazy"><figcaption><b>${d[2]}</b><span>${d[3]}</span></figcaption></figure>`).join("");'''
+          shp_replacement = r'''$("#shp").innerHTML=[["video","sky","Skylight shades","A shade that follows the slope of a roof window."],["video","dark","Blackout in action","A room going dark as the shade closes."],["image","210946","Beyond the rectangle","Architectural windows with cellular shades."],["image","211001","Arched window solutions","Shaped shades for distinctive openings."]].map(d=>d[0]==="video"?`<figure class="vid"><video src="assets/video/${d[1]}.mp4" controls autoplay muted loop playsinline preload="metadata" aria-label="${d[2]}"><source src="assets/video/${d[1]}.mp4" type="video/mp4"></video><figcaption><b>${d[2]}</b><span>${d[3]}</span></figcaption></figure>`:`<figure class="vid"><img src="assets/img/inshaden-reference/Beyond-the-rectangle-${d[1]}.png" alt="${d[2]}" loading="lazy"><figcaption><b>${d[2]}</b><span>${d[3]}</span></figcaption></figure>`).join("");'''
           js, n2 = re.subn(shp_pattern, lambda _: shp_replacement, js, count=1, flags=re.S)
           if n2 != 1:
               raise SystemExit("Could not safely locate the existing special-shapes renderer")
@@ -192,7 +192,7 @@ jobs:
           html = html_path.read_text()
           html = html.replace(
               "Short clips of smart shades at work: remote and voice control, natural woven fabrics, skylights and full blackout.",
-              "Short clips of smart shades at work: remote and voice control, plus natural woven fabrics."
+              "Watch the original skylight and blackout videos, alongside the new architectural window photos. Explore remote and voice control and natural woven fabrics, too."
           )
           html_path.write_text(html)
           bath = '''
@@ -245,6 +245,7 @@ jobs:
             padding: 12px;
             background: var(--card);
           }
+          #shp .vid video { display:block; width:100%; height:100%; min-height:240px; object-fit:contain; background:#151515; border-radius:12px; }
           #colors .col > img,
           #tour .col > img {
             object-fit: contain;
