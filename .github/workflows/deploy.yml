@@ -155,7 +155,7 @@ jobs:
             else addMotorizedCurtainCard();
           })();
           """
-          js += "\\n" + product_card_injection
+          js += "\n" + product_card_injection
           js_path.write_text(js, encoding="utf-8")
           PY
           rm -rf _site/INSHADEN
