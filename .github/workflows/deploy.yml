@@ -47,6 +47,20 @@ jobs:
             fi
           fi
 
+          # Add the newly uploaded complementary archives without overwriting
+          # files already committed to the repository or supplied by the prototype.
+          mkdir -p /tmp/inshaden-complementary
+          for archive in INSHADEN/INSHADEN_remaining_part1.zip INSHADEN/INSHADEN_remaining_part2.zip; do
+            if [ -f "$archive" ]; then
+              unzip -oq "$archive" -d /tmp/inshaden-complementary
+            fi
+          done
+          if [ -d /tmp/inshaden-complementary/INSHADEN ]; then
+            rsync -a --ignore-existing /tmp/inshaden-complementary/INSHADEN/ _site/
+          else
+            rsync -a --ignore-existing /tmp/inshaden-complementary/ _site/
+          fi
+
           # Apply the deploy-ready package last so its final page files take precedence,
           # while keeping any additional media/resources supplied by the prototype.
           if [ -f INSHADEN/INSHADEN-deploy-ready.zip ]; then
