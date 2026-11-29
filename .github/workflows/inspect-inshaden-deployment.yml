@@ -15,14 +15,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: List deployed package
+      - name: Inspect deploy-ready HTML and 360 viewer
         shell: bash
         run: |
           set -euo pipefail
-          unzip -t INSHADEN/INSHADEN-deploy-ready.zip | tail -n 2
-          echo "===== DEPLOY PACKAGE CONTENTS ====="
-          unzip -Z1 INSHADEN/INSHADEN-deploy-ready.zip
-          echo "===== VIDEO REFERENCES IN CURRENT SITE ====="
-          grep -Ein 'sky\.mp4|dark\.mp4|voice\.mp4|woven\.mp4|video|beyond the rectangle' INSHADEN/index.html INSHADEN/styles.css INSHADEN/script.js || true
-          echo "===== VIEWER DEPENDENCIES ====="
+          mkdir -p /tmp/release
+          unzip -oq INSHADEN/INSHADEN-deploy-ready.zip -d /tmp/release
+          echo "===== RELEASE FILES ====="
+          find /tmp/release/INSHADEN -maxdepth 4 -type f | sed 's#^/tmp/release/##' | sort
+          echo "===== VIDEO AND BEYOND SECTION REFERENCES ====="
+          grep -Ein 'sky\.mp4|dark\.mp4|voice\.mp4|woven\.mp4|Beyond the rectangle|Beyond the Rectangle|5D|video' /tmp/release/INSHADEN/index.html | head -n 100 || true
+          echo "===== VIDEO TAGS WITH CONTEXT ====="
+          grep -Ein -B 3 -A 5 'sky\.mp4|dark\.mp4|voice\.mp4|woven\.mp4|inshaden-hero-scrub\.mp4' /tmp/release/INSHADEN/index.html || true
+          echo "===== TOUR INDEX ====="
+          sed -n '1,240p' /tmp/release/INSHADEN/window-tour/index.html
+          echo "===== SUPPLEMENTAL VIEWER DEPENDENCIES ====="
           grep -Ein 'scenes\.json|assets/panoramas|\.jpg|\.webp|three\.js|<script|<link' INSHADEN/window-tour/viewer/smart-window-tour_dev.html | head -n 100 || true
