@@ -291,11 +291,10 @@ jobs:
           print("Verified original sky.mp4.")
           PY
 
-          # Use the image already committed in the repository (not inside a ZIP).
-          # Copy it into the published product assets and replace only its own card placeholder.
+          # Publish the committed curtain image and update its card after the page renders.
           python - <<'PY'
           from pathlib import Path
-          import re, shutil
+          import shutil
 
           source = Path("INSHADEN/Motorized Curtain.png")
           if not source.is_file():
@@ -306,22 +305,42 @@ jobs:
 
           html_path = Path("_site/index.html")
           html = html_path.read_text()
-          heading = re.search(r'(<h[1-6][^>]*>\s*Motorized curtains &amp; tracks\s*</h[1-6]>)', html, re.I)
-          if not heading:
-              heading = re.search(r'(<h[1-6][^>]*>\s*Motorized curtains & tracks\s*</h[1-6]>)', html, re.I)
-          if not heading:
-              raise SystemExit("Could not find Motorized curtains & tracks in More categories.")
-          placeholder = re.search(r'Coming soon\.', html[heading.end():], re.I)
-          if not placeholder:
-              raise SystemExit("Could not find Coming soon in the Motorized curtains & tracks card.")
-          a = heading.end() + placeholder.start()
-          b = heading.end() + placeholder.end()
-          image = '<img class="motorized-curtain-promo" src="products/Motorized%20Curtain.png" alt="INSHADEN motorized curtain tracks and controls" loading="lazy">'
-          html = html[:a] + image + html[b:]
-          style = '<style>.motorized-curtain-promo{display:block;width:100%;height:auto;max-height:420px;object-fit:contain;object-position:center;margin-top:18px;border-radius:10px}</style>'
-          html = html.replace('</head>', style + '\\n</head>', 1)
-          html_path.write_text(html)
-          print("Integrated the committed Motorized Curtain image into its More categories card.")
+          script = r"""
+          <script>
+          (() => {
+            const apply = () => {
+              const headings = [...document.querySelectorAll('h1,h2,h3,h4,h5,h6')]
+                .filter(el => el.textContent.trim().toLowerCase() === 'motorized curtains & tracks');
+              for (const heading of headings) {
+                let card = heading;
+                while (card && !(card.textContent.includes('Coming soon') && card.textContent.toLowerCase().includes('moves sideways'))) card = card.parentElement;
+                if (!card) {
+                  card = heading.parentElement;
+                  while (card && !card.textContent.includes('Coming soon')) card = card.parentElement;
+                }
+                if (!card || card.querySelector('.motorized-curtain-promo')) continue;
+                const placeholder = [...card.querySelectorAll('p,span,div')]
+                  .find(el => el.children.length === 0 && /coming soon\.?/i.test(el.textContent.trim()));
+                const img = document.createElement('img');
+                img.className = 'motorized-curtain-promo';
+                img.src = 'products/Motorized%20Curtain.png';
+                img.alt = 'INSHADEN motorized curtains and tracks';
+                img.loading = 'lazy';
+                img.style.cssText = 'display:block;width:100%;height:auto;max-height:420px;object-fit:contain;margin-top:18px;border-radius:10px';
+                if (placeholder) placeholder.replaceWith(img);
+                else heading.insertAdjacentElement('afterend', img);
+              }
+            };
+            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', apply);
+            else apply();
+            new MutationObserver(apply).observe(document.documentElement, {childList:true,subtree:true});
+          })();
+          </script>
+          """
+          if 'motorized-curtain-promo' not in html:
+              html = html.replace('</body>', script + '\\n</body>', 1)
+              html_path.write_text(html)
+          print("Added runtime integration for the Motorized curtains & tracks card.")
           PY
 
 
