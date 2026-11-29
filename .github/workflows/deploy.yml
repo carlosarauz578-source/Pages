@@ -27,37 +27,35 @@ jobs:
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
-      - name: Assemble INSHADEN using the main folder as the source of truth
+      - name: Assemble the complete INSHADEN folder
         run: |
           set -euo pipefail
           mkdir -p _site
           tar --exclude='./.git' --exclude='./.github' --exclude='./_site' -cf - . | tar -xf - -C _site
 
           test -d INSHADEN
-          # Main INSHADEN folder is authoritative: never replace its existing files.
           rsync -a --exclude='*.zip' INSHADEN/ _site/
 
-          # Archives may contribute missing assets/pages only; they must not overwrite
-          # the current homepage, scripts, styles, product pages, or other supplied files.
+          # Restore all resources from the prototype archive first.
           if [ -f INSHADEN/INSHADEN-prototype-1.zip ]; then
             mkdir -p /tmp/inshaden-prototype
             unzip -oq INSHADEN/INSHADEN-prototype-1.zip -d /tmp/inshaden-prototype
             if [ -d /tmp/inshaden-prototype/INSHADEN ]; then
-              rsync -a --ignore-existing /tmp/inshaden-prototype/INSHADEN/ _site/
-            elif [ -d /tmp/inshaden-prototype/inshaden-prototype-1 ]; then
-              rsync -a --ignore-existing /tmp/inshaden-prototype/inshaden-prototype-1/ _site/
+              rsync -a /tmp/inshaden-prototype/INSHADEN/ _site/
             else
-              rsync -a --ignore-existing /tmp/inshaden-prototype/ _site/
+              rsync -a /tmp/inshaden-prototype/ _site/
             fi
           fi
 
+          # Apply the deploy-ready package last so its final page files take precedence,
+          # while keeping any additional media/resources supplied by the prototype.
           if [ -f INSHADEN/INSHADEN-deploy-ready.zip ]; then
             mkdir -p /tmp/inshaden-release
             unzip -oq INSHADEN/INSHADEN-deploy-ready.zip -d /tmp/inshaden-release
             if [ -d /tmp/inshaden-release/INSHADEN ]; then
-              rsync -a --ignore-existing /tmp/inshaden-release/INSHADEN/ _site/
+              rsync -a /tmp/inshaden-release/INSHADEN/ _site/
             else
-              rsync -a --ignore-existing /tmp/inshaden-release/ _site/
+              rsync -a /tmp/inshaden-release/ _site/
             fi
           fi
 
