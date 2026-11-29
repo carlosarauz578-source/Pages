@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Inspect deploy-ready HTML, media mappings and 360 viewer
+      - name: Inspect deployment source mappings
         shell: bash
         run: |
           set -euo pipefail
@@ -23,21 +23,23 @@ jobs:
           unzip -oq INSHADEN/INSHADEN-deploy-ready.zip -d /tmp/release
           unzip -oq INSHADEN/INSHADEN_remaining_part1.zip -d /tmp/parts
           unzip -oq INSHADEN/INSHADEN_remaining_part2.zip -d /tmp/parts
-          echo "===== MAIN.JS VIDEO AND SECTION MAPPINGS ====="
-          grep -Eo '.{0,100}(sky\.mp4|dark\.mp4|voice\.mp4|woven\.mp4|inshaden-hero-scrub\.mp4|id=.motion.|id=.shp.|Beyond the rectangle).{0,180}' /tmp/release/INSHADEN/js/main.js | head -n 80 || true
-          echo "===== INDEX SECTION IDS AND VIDEO TAGS ====="
-          grep -Eo '<section[^>]{0,180}|<video[^>]{0,300}|<source[^>]{0,250}' /tmp/release/INSHADEN/index.html | head -n 100 || true
-          echo "===== TOUR VIEWER SCRIPT AND ASSET PATHS ====="
           python - <<'PY'
           import re
           from pathlib import Path
-          p=Path('/tmp/parts/INSHADEN/window-tour/viewer/smart-window-tour_dev.html')
-          s=p.read_text(errors='replace')
-          print('viewer bytes:', len(s))
-          for pat in [r'<script[^>]+src=[^>]+>',r'<link[^>]+href=[^>]+>',r'["\'](?:\.\./|\.\./\.\./)?[^"\']+\.(?:jpg|jpeg|png|json|js|css)["\']',r'scenes\.json',r'assets/panoramas']:
-              for m in re.finditer(pat,s,re.I):
-                  print(m.group(0)[:260])
-          print('image path refs:', sorted(set(re.findall(r'["\']([^"\']+\.(?:jpg|jpeg|png|webp))["\']',s,re.I)))[:40])
+          root=Path('/tmp/release/INSHADEN')
+          js=(root/'js/main.js').read_text(errors='replace')
+          html=(root/'index.html').read_text(errors='replace')
+          print('=== MAIN.JS MEDIA MAPPING CONTEXT ===')
+          for pat in [r'MV\.',r'MI\.',r'#motion',r'#shp',r'window-tour']:
+              for m in list(re.finditer(pat,js,re.I))[:25]:
+                  print(js[max(0,m.start()-130):min(len(js),m.end()+210)].replace('\n',' ')[:400])
+          print('=== INDEX TOUR REFERENCES ===')
+          for m in re.finditer(r'window-tour|id=["\']tour|#tour',html,re.I):
+              print(html[max(0,m.start()-160):min(len(html),m.end()+220)].replace('\n',' ')[:450])
+          print('=== SUPPLEMENTAL VIEWER REFERENCES ===')
+          viewer=Path('/tmp/parts/INSHADEN/window-tour/viewer/smart-window-tour_dev.html').read_text(errors='replace')
+          print('viewer bytes:',len(viewer))
+          for pat in [r'assets/panoramas/[^"\']+',r'\.\./assets/panoramas/[^"\']+',r'three\.js',r'scenes\.json']:
+              for m in list(re.finditer(pat,viewer,re.I))[:20]:
+                  print(m.group(0)[:240])
           PY
-          echo "===== 360 PANORAMA ASSETS ====="
-          find /tmp/parts/INSHADEN/window-tour/assets -type f -printf '%P %s bytes\n' | sort
