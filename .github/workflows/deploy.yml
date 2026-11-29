@@ -65,7 +65,7 @@ jobs:
           # browsers prioritize srcdoc over src.
           tour_iframe = '<iframe id="tourFrame" title="INSHADEN interactive 360 degree window tour" loading="lazy" src="window-tour.html" style="display:block;width:100%;height:min(88vh,760px);min-height:560px;border:0" allow="fullscreen"></iframe>'
           html, iframe_count = re.subn(
-              r"""<iframe\b(?=[^>]*\bid=["']tourFrame["'])[^>]*.*?</iframe>""",
+          if 'src="window-tour.html"' not in deployed or "srcdoc=" in re.search(r"""<iframe\b(?=[^>]*\bid=["']tourFrame["'])[^>]*>""", deployed, re.I).group(0):
               lambda _: tour_iframe,
               html,
               count=1,
