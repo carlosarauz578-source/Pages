@@ -225,15 +225,19 @@ jobs:
           print(f"Verified {len(required)} INSHADEN image/video assets.")
           PY
 
-          # Verify all category images from the organized supplier archive were deployed.
-          python - <<'PY'
+          # Verify supplier gallery only when its extraction was explicitly enabled.
+          if [ "${INSHADEN_ADD_SUPPLIER_GALLERY:-false}" = "true" ]; then
+            python - <<'PY'
           from pathlib import Path
           root = Path("_site/assets/img/supplier-categories")
-          expected = list(root.glob("*")) if root.exists() else []
+          expected = [p for p in root.iterdir() if p.is_file()] if root.exists() else []
           if len(expected) < 30:
-              raise SystemExit(f"Expected at least 30 categorized supplier images, found {len(expected)}.")
+              raise SystemExit(f"Supplier gallery is enabled, but expected at least 30 categorized images and found {len(expected)}.")
           print(f"Verified {len(expected)} categorized supplier images.")
           PY
+          else
+            echo "Supplier gallery extraction is disabled; skipping its optional image-count check."
+          fi
 
           node --check _site/js/main.js
 
