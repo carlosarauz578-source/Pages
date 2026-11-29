@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Inspect deployment source mappings
+      - name: Inspect media component implementation
         shell: bash
         run: |
           set -euo pipefail
@@ -24,22 +24,12 @@ jobs:
           unzip -oq INSHADEN/INSHADEN_remaining_part1.zip -d /tmp/parts
           unzip -oq INSHADEN/INSHADEN_remaining_part2.zip -d /tmp/parts
           python - <<'PY'
-          import re
           from pathlib import Path
-          root=Path('/tmp/release/INSHADEN')
-          js=(root/'js/main.js').read_text(errors='replace')
-          html=(root/'index.html').read_text(errors='replace')
-          print('=== MAIN.JS MEDIA MAPPING CONTEXT ===')
-          for pat in [r'MV\.',r'MI\.',r'#motion',r'#shp',r'window-tour']:
-              for m in list(re.finditer(pat,js,re.I))[:25]:
-                  print(js[max(0,m.start()-130):min(len(js),m.end()+210)].replace('\n',' ')[:400])
-          print('=== INDEX TOUR REFERENCES ===')
-          for m in re.finditer(r'window-tour|id=["\']tour|#tour',html,re.I):
-              print(html[max(0,m.start()-160):min(len(html),m.end()+220)].replace('\n',' ')[:450])
-          print('=== SUPPLEMENTAL VIEWER REFERENCES ===')
-          viewer=Path('/tmp/parts/INSHADEN/window-tour/viewer/smart-window-tour_dev.html').read_text(errors='replace')
-          print('viewer bytes:',len(viewer))
-          for pat in [r'assets/panoramas/[^"\']+',r'\.\./assets/panoramas/[^"\']+',r'three\.js',r'scenes\.json']:
-              for m in list(re.finditer(pat,viewer,re.I))[:20]:
-                  print(m.group(0)[:240])
+          s=(Path('/tmp/release/INSHADEN/js/main.js')).read_text(errors='replace')
+          for key in ['const MV','voice:', 'woven:', 'sky:', 'dark:', '"#motion"', '"#shp"', '"#tour"']:
+              p=s.find(key)
+              print('===',key,'at',p,'===')
+              if p>=0: print(s[max(0,p-250):p+1400])
+          print('=== FILE END ===')
+          print(s[-2600:])
           PY
