@@ -15,21 +15,29 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Inspect media component implementation
+      - name: Inspect 360 viewer dependencies and deployed files
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p /tmp/release /tmp/parts
-          unzip -oq INSHADEN/INSHADEN-deploy-ready.zip -d /tmp/release
+          mkdir -p /tmp/parts /tmp/release
           unzip -oq INSHADEN/INSHADEN_remaining_part1.zip -d /tmp/parts
           unzip -oq INSHADEN/INSHADEN_remaining_part2.zip -d /tmp/parts
+          unzip -oq INSHADEN/INSHADEN-deploy-ready.zip -d /tmp/release
+          echo "=== DEPLOYED TOUR FILES ==="
+          find /tmp/release/INSHADEN/window-tour -maxdepth 3 -type f -printf '%P %s bytes\n' | sort
+          echo "=== DEV VIEWER REFERENCES ==="
           python - <<'PY'
+          import re
           from pathlib import Path
-          s=(Path('/tmp/release/INSHADEN/js/main.js')).read_text(errors='replace')
-          for key in ['const MV','voice:', 'woven:', 'sky:', 'dark:', '"#motion"', '"#shp"', '"#tour"']:
-              p=s.find(key)
-              print('===',key,'at',p,'===')
-              if p>=0: print(s[max(0,p-250):p+1400])
-          print('=== FILE END ===')
-          print(s[-2600:])
+          p=Path('/tmp/parts/INSHADEN/window-tour/viewer/smart-window-tour_dev.html')
+          s=p.read_text(errors='replace')
+          print('viewer bytes:',len(s))
+          for pattern in [r'<script[^>]+src="[^"]+"',r'<link[^>]+href="[^"]+"',r'["\'][^"\']+\.(?:jpg|jpeg|png|webp|json|js|css)["\']',r'fetch\(["\'][^)]*']:
+              found=re.findall(pattern,s,re.I)
+              print('PATTERN',pattern,'COUNT',len(found))
+              for item in found[:50]: print(item[:260])
+          print('=== SCENE JSON ===')
+          print(Path('/tmp/parts/INSHADEN/window-tour/scenes.json').read_text(errors='replace')[:10000])
           PY
+          echo "=== DEPLOYED TOUR INDEX PREVIEW ==="
+          sed -n '1,100p' /tmp/release/INSHADEN/window-tour/index.html
