@@ -357,6 +357,97 @@ jobs:
           PY
 
 
+          # Promote the newly uploaded immersive design to the live homepage.
+          # Its archive contains a self-contained index.html with embedded media.
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          import re
+
+          archive = Path("INSHADEN/inshaden-site (1).zip")
+          if not archive.is_file():
+              raise SystemExit("New INSHADEN design archive is missing.")
+          with ZipFile(archive) as z:
+              candidates = [n for n in z.namelist() if Path(n).name == "index.html"]
+              if not candidates:
+                  raise SystemExit("The new design archive has no index.html.")
+              # The uploaded package is a single-page release; use its root page.
+              name = min(candidates, key=lambda n: (n.count("/"), len(n)))
+              with z.open(name) as src:
+                  html = src.read().decode("utf-8")
+
+          # The existing 360 tour is already included in the published site.
+          html = html.replace('var TOUR_URL="";', 'var TOUR_URL="window-tour.html";')
+          html = html.replace("360° tour — coming soon", "Explore the 360° room ↗")
+
+          # Bring forward the reference galleries and motorized-curtain artwork
+          # already integrated into the previous INSHADEN release.
+          additions = r"""
+          <section class="inshaden-legacy-gallery" id="beyond-rectangle-gallery">
+            <div class="bath-session-heading">
+              <p class="eyebrow">BEYOND THE RECTANGLE</p>
+              <h2>Solutions for<br><em>distinctive windows.</em></h2>
+              <p>Explore shaped openings, architectural windows and custom shade possibilities.</p>
+            </div>
+            <div class="bath-session-grid">
+              <figure><img src="assets/img/inshaden-reference/Beyond-the-rectangle-210946.png" alt="Architectural window with a custom cellular shade" loading="lazy"><figcaption>Architectural window solutions</figcaption></figure>
+              <figure><img src="assets/img/inshaden-reference/Beyond-the-rectangle-211001.png" alt="Arched window with a custom shade" loading="lazy"><figcaption>Shaped and specialty windows</figcaption></figure>
+            </div>
+          </section>
+          <section class="bath-session" id="bath-session">
+            <div class="bath-session-heading"><p class="eyebrow">ROOM INSPIRATION / BATH SESSION</p><h2>A softer start<br><em>to every day.</em></h2><p>Cellular shades bring privacy and softly filtered daylight to a calm, considered bathroom.</p></div>
+            <div class="bath-session-grid">
+              <figure><img src="assets/img/inshaden-reference/bath-session-211125.png" alt="Bathroom with cellular shades beside a freestanding bathtub" loading="lazy"><figcaption>Privacy with natural daylight</figcaption></figure>
+              <figure><img src="assets/img/inshaden-reference/bath-session-211143.png" alt="Cellular shades in a bathroom" loading="lazy"><figcaption>Cellular details and light control</figcaption></figure>
+            </div>
+          </section>
+          <section class="motorized-curtain-feature" id="motorized-curtains">
+            <div><p class="eyebrow">MOVES SIDEWAYS</p><h2>Motorized curtains &amp; tracks</h2><p>Elegant movement, effortless control and a considered finish for your windows.</p><a class="btn" href="#contact">Contact INSHADEN ↗</a></div>
+            <img src="products/Motorized Curtain.png" alt="INSHADEN motorized curtains and tracks" loading="lazy">
+          </section>
+          <style>
+            .inshaden-legacy-gallery,.bath-session{padding:76px 8%;background:#f3f0e8}
+            .inshaden-legacy-gallery .bath-session-heading,.bath-session-heading{max-width:720px;margin:0 auto 34px;text-align:center}
+            .bath-session-heading h2{font-family:"Cormorant Garamond",serif;font-size:clamp(38px,5vw,62px);line-height:1.05;color:#303b31}
+            .bath-session-heading h2 em{color:#839078}
+            .bath-session-heading p:last-child{color:#73796e;font-size:13px;line-height:1.8}
+            .bath-session-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;max-width:1180px;margin:auto}
+            .bath-session-grid figure{margin:0;background:#fff;padding:10px;border:1px solid #e4e0d6}
+            .bath-session-grid img{width:100%;height:400px;object-fit:contain;background:#eeeae1}
+            .bath-session-grid figcaption{padding:12px 6px 4px;color:#60695d;font-size:11px}
+            .motorized-curtain-feature{padding:76px 8%;display:grid;grid-template-columns: minmax(0, .8fr) minmax(0,1.2fr);gap:36px;align-items:center;background:#1d1b17;color:#f6f1e8}
+            .motorized-curtain-feature h2{font:clamp(34px,4vw,54px)/1.08 "Cormorant Garamond",serif}
+            .motorized-curtain-feature p{line-height:1.8;color:#c8c0b3}
+            .motorized-curtain-feature img{width:100%;height:auto;max-height:620px;object-fit:contain}
+            @media(max-width:700px){.bath-session-grid{grid-template-columns:1fr}.bath-session-grid img{height:auto;max-height:520px}.motorized-curtain-feature{grid-template-columns:1fr;padding:56px 6%}}
+          </style>
+          <script>
+          (() => {
+            const apply = () => {
+              for (const el of [...document.querySelectorAll('body *')]) {
+                if (el.children.length || !/^coming soon[.!:]?$/i.test(el.textContent.trim())) continue;
+                const a = document.createElement('a');
+                a.className = 'btn';
+                a.href = '#contact';
+                a.textContent = 'Contact INSHADEN ↗';
+                el.replaceWith(a);
+              }
+            };
+            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', apply);
+            else apply();
+            new MutationObserver(apply).observe(document.documentElement,{childList:true,subtree:true});
+          })();
+          </script>
+          """
+          html_path = Path("_site/index.html")
+          if 'id="beyond-rectangle-gallery"' not in html:
+              if "</body>" not in html:
+                  raise SystemExit("New design has no closing body tag.")
+              html = html.replace("</body>", additions + "\n</body>", 1)
+          html_path.write_text(html)
+          print("Published the new immersive design and integrated existing INSHADEN galleries, motorized curtains and contact actions.")
+          PY
+
           # Fail the deployment if any image/video referenced by the live page is missing.
           python - <<'PY'
           from pathlib import Path
