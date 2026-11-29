@@ -30,7 +30,7 @@ jobs:
 
           root = Path("INSHADEN")
           out = Path("media-inspection")
-          wanted = ("210946", "211001", "211143", "211123")
+          wanted = ("210946", "211001", "211143", "211125")
           image_exts = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".avif"}
           matches = []
           inventory = []
