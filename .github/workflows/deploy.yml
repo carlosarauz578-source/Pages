@@ -291,55 +291,39 @@ jobs:
           print("Verified original sky.mp4.")
           PY
 
-          # Restore the already-uploaded Motorized Curtain Rod promotional image
-          # from the user's ZIP archives and place it in the More categories card.
+          # Use the image already committed in the repository (not inside a ZIP).
+          # Copy it into the published product assets and replace only its own card placeholder.
           python - <<'PY'
           from pathlib import Path
-          from zipfile import ZipFile
-          import shutil
+          import re, shutil
 
-          archives = sorted(Path("INSHADEN").glob("*.zip"))
-          candidates = []
-          for archive in archives:
-              with ZipFile(archive) as z:
-                  for item in z.infolist():
-                      if item.is_dir():
-                          continue
-                      p = Path(item.filename)
-                      if p.suffix.lower() not in {".png", ".jpg", ".jpeg", ".webp"}:
-                          continue
-                      name = p.name.lower().replace("_", " ").replace("-", " ")
-                      if "motorized" in name and ("curtain" in name or "track" in name):
-                          candidates.append((archive, item.filename, p.name))
-          if not candidates:
-              raise SystemExit("Could not find the uploaded Motorized Curtain image in the INSHADEN ZIP archives.")
-          # Prefer the exact filename already referenced by the product page.
-          chosen = next((x for x in candidates if x[2].lower() == "motorized curtain.png"), candidates[0])
-          archive, member, original_name = chosen
+          source = Path("INSHADEN/Motorized Curtain.png")
+          if not source.is_file():
+              raise SystemExit("Committed image not found: " + str(source))
           target = Path("_site/products/Motorized Curtain.png")
           target.parent.mkdir(parents=True, exist_ok=True)
-          with ZipFile(archive) as z, z.open(member) as src, target.open("wb") as dst:
-              shutil.copyfileobj(src, dst)
+          shutil.copy2(source, target)
+
           html_path = Path("_site/index.html")
           html = html_path.read_text()
-          import re
-          # Find the specific More categories card by its heading, not other cards' placeholders.
-          heading = re.search(r'(<h[1-6][^>]*>\\s*Motorized curtains &amp; tracks\\s*</h[1-6]>)', html, re.I)
+          heading = re.search(r'(<h[1-6][^>]*>\s*Motorized curtains &amp; tracks\s*</h[1-6]>)', html, re.I)
           if not heading:
-              heading = re.search(r'(<h[1-6][^>]*>\\s*Motorized curtains & tracks\\s*</h[1-6]>)', html, re.I)
+              heading = re.search(r'(<h[1-6][^>]*>\s*Motorized curtains & tracks\s*</h[1-6]>)', html, re.I)
           if not heading:
-              raise SystemExit("Could not find the More categories / Motorized curtains & tracks card in the deployed HTML.")
-          end = re.search(r'Coming soon\\.', html[heading.end():], re.I)
-          if not end:
-              raise SystemExit("Could not find the Coming soon placeholder inside the Motorized curtains & tracks card.")
-          start = heading.end() + end.start()
-          finish = heading.end() + end.end()
-          replacement = '<img class="motorized-curtain-promo" src="products/Motorized%20Curtain.png" alt="INSHADEN motorized curtain rod with smart remote and voice control" loading="lazy">'
-          html = html[:start] + replacement + html[finish:]
-          html = html.replace('</head>', '<style>.motorized-curtain-promo{display:block;width:100%;height:auto;max-height:420px;object-fit:contain;object-position:center;margin-top:18px;border-radius:10px}</style>\\n</head>', 1)
+              raise SystemExit("Could not find Motorized curtains & tracks in More categories.")
+          placeholder = re.search(r'Coming soon\.', html[heading.end():], re.I)
+          if not placeholder:
+              raise SystemExit("Could not find Coming soon in the Motorized curtains & tracks card.")
+          a = heading.end() + placeholder.start()
+          b = heading.end() + placeholder.end()
+          image = '<img class="motorized-curtain-promo" src="products/Motorized%20Curtain.png" alt="INSHADEN motorized curtain tracks and controls" loading="lazy">'
+          html = html[:a] + image + html[b:]
+          style = '<style>.motorized-curtain-promo{display:block;width:100%;height:auto;max-height:420px;object-fit:contain;object-position:center;margin-top:18px;border-radius:10px}</style>'
+          html = html.replace('</head>', style + '\\n</head>', 1)
           html_path.write_text(html)
-          print(f"Inserted uploaded Motorized Curtain image from {archive.name}: {member}")
+          print("Integrated the committed Motorized Curtain image into its More categories card.")
           PY
+
 
           # Fail the deployment if any image/video referenced by the live page is missing.
           python - <<'PY'
