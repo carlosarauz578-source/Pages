@@ -27,7 +27,8 @@ jobs:
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
-      - name: Assemble the complete INSHADEN folder
+      - name: Assemble and verify INSHADEN
+        shell: bash
         run: |
           set -euo pipefail
           mkdir -p _site
@@ -36,273 +37,6 @@ jobs:
           test -d INSHADEN
           rsync -a --exclude='*.zip' INSHADEN/ _site/
 
-          # Restore all resources from the prototype archive first.
-          if [ -f INSHADEN/INSHADEN-prototype-1.zip ]; then
-            mkdir -p /tmp/inshaden-prototype
-            unzip -oq INSHADEN/INSHADEN-prototype-1.zip -d /tmp/inshaden-prototype
-            if [ -d /tmp/inshaden-prototype/INSHADEN ]; then
-              rsync -a /tmp/inshaden-prototype/INSHADEN/ _site/
-            else
-              rsync -a /tmp/inshaden-prototype/ _site/
-            fi
-          fi
-
-          # Add the newly uploaded complementary archives without overwriting
-          # files already committed to the repository or supplied by the prototype.
-          mkdir -p /tmp/inshaden-complementary
-          for archive in INSHADEN/INSHADEN_remaining_part1.zip INSHADEN/INSHADEN_remaining_part2.zip; do
-            if [ -f "$archive" ]; then
-              unzip -oq "$archive" -d /tmp/inshaden-complementary
-            fi
-          done
-          if [ -d /tmp/inshaden-complementary/INSHADEN ]; then
-            rsync -a --ignore-existing /tmp/inshaden-complementary/INSHADEN/ _site/
-          else
-            rsync -a --ignore-existing /tmp/inshaden-complementary/ _site/
-          fi
-
-          # Apply the deploy-ready package last so its final page files take precedence,
-          # while keeping any additional media/resources supplied by the prototype.
-          if [ -f INSHADEN/INSHADEN-deploy-ready.zip ]; then
-            mkdir -p /tmp/inshaden-release
-            unzip -oq INSHADEN/INSHADEN-deploy-ready.zip -d /tmp/inshaden-release
-            if [ -d /tmp/inshaden-release/INSHADEN ]; then
-              rsync -a /tmp/inshaden-release/INSHADEN/ _site/
-            else
-              rsync -a /tmp/inshaden-release/ _site/
-            fi
-          fi
-
-          # Extract the four exact reference screenshots from the uploaded ZIP archives.
-          python - <<'PY'
-          from pathlib import Path
-          from zipfile import ZipFile
-          import shutil
-
-          root = Path("INSHADEN")
-          out = Path("_site/assets/img/inshaden-reference")
-          out.mkdir(parents=True, exist_ok=True)
-          wanted = {
-              "210946": ("INSHADEN_remaining_part2.zip", "Beyond-the-rectangle-210946.png"),
-              "211001": ("INSHADEN_remaining_part1.zip", "Beyond-the-rectangle-211001.png"),
-              "211125": ("INSHADEN_remaining_part2.zip", "bath-session-211125.png"),
-              "211143": ("INSHADEN_remaining_part2.zip", "bath-session-211143.png"),
-          }
-          found = set()
-          for archive_name, archive in [(p.name, p) for p in sorted(root.glob("*.zip"))]:
-              with ZipFile(archive) as z:
-                  for item in z.infolist():
-                      if item.is_dir():
-                          continue
-                      base = Path(item.filename).name
-                      for key, (preferred_archive, output_name) in wanted.items():
-                          if key in base and (archive_name == preferred_archive or key not in found):
-                              target = out / output_name
-                              with z.open(item) as src, target.open("wb") as dst:
-                                  shutil.copyfileobj(src, dst)
-                              found.add(key)
-          missing = set(wanted) - found
-          if missing:
-              print("Optional legacy screenshots not found in current ZIP archives: " + ", ".join(sorted(missing)))
-          else:
-              print("Integrated all four requested original screenshots.")
-          PY
-
-          # Add the user's newly organized supplier images by product category.
-          if [ "${INSHADEN_ADD_SUPPLIER_GALLERY:-false}" = "true" ] && [ -f INSHADEN/INSHADEN_supplier_media_organized.zip ]; then
-            python - <<'PY'
-          from pathlib import Path
-          from zipfile import ZipFile
-          import re, shutil
-
-          archive = Path("INSHADEN/INSHADEN_supplier_media_organized.zip")
-          out = Path("_site/assets/img/supplier-categories")
-          out.mkdir(parents=True, exist_ok=True)
-          categories = {
-              "01-cellular-day-night": ("cellular-day-night", "Cellular & Day-Night Shades"),
-              "02-zebra-blinds": ("zebra-blinds", "Zebra Blinds"),
-              "03-roman-woven-vertical-curtains": ("roman-woven-vertical", "Roman, Woven & Vertical"),
-              "04-smart-control-graphics": ("smart-control", "Smart Control"),
-              "05-measuring-guides": ("measuring-guides", "Measuring Guides"),
-          }
-          cards = []
-          total = 0
-          with ZipFile(archive) as z:
-              for folder, (slug, title) in categories.items():
-                  files = [i for i in z.infolist()
-                           if not i.is_dir() and i.filename.split("/")[-2:-1] == [folder]
-                           and Path(i.filename).suffix.lower() in {".png", ".jpg", ".jpeg", ".webp"}]
-                  files.sort(key=lambda i: i.filename.lower())
-                  images = []
-                  for n, item in enumerate(files, 1):
-                      ext = Path(item.filename).suffix.lower()
-                      name = f"{slug}-{n:02d}{ext}"
-                      target = out / name
-                      with z.open(item) as src, target.open("wb") as dst:
-                          shutil.copyfileobj(src, dst)
-                      images.append((name, n))
-                      total += 1
-                  if images:
-                      gallery = "".join(
-                          f'<figure class="supplier-media-item"><img src="assets/img/supplier-categories/{name}" alt="{title} product example {n}" loading="lazy"></figure>'
-                          for name, n in images
-                      )
-                      cards.append(
-                          f'<article class="supplier-category"><div class="supplier-category-head"><span>INSHADEN COLLECTION</span><h3>{title}</h3><p>{len(images)} curated visual examples</p></div><div class="supplier-media-grid">{gallery}</div></article>'
-                      )
-
-          if not cards:
-              raise SystemExit("No categorized supplier images were found in the uploaded archive.")
-          section = (
-              '<section class="supplier-collections" id="product-categories">'
-              '<div class="supplier-collections-intro"><p class="eyebrow">EXPLORE BY PRODUCT TYPE</p>'
-              '<h2>See the details<br><em>in every style.</em></h2>'
-              '<p>Browse visual examples grouped by window-treatment category, from layered cellular shades to smart controls and measuring essentials.</p></div>'
-              + "".join(cards) + '</section>'
-          )
-          html_path = Path("_site/index.html")
-          html = html_path.read_text()
-          if 'id="product-categories"' not in html:
-              if "<footer" not in html:
-                  raise SystemExit("Could not locate the footer insertion point.")
-              html = html.replace("<footer", section + "\\n<footer", 1)
-              html_path.write_text(html)
-          print(f"Integrated {total} supplier images across {len(cards)} product categories.")
-          PY
-          fi
-
-          # The new design is a self-contained index.html. Apply legacy JS
-          # enhancements only when the older multi-file structure is present.
-          if [ -f _site/js/main.js ]; then
-            python - <<'PY'
-          from pathlib import Path
-          import re
-          js_path = Path("_site/js/main.js")
-          js = js_path.read_text()
-          vids_pattern = r'\$\("#vids"\)\.innerHTML=.*?\.join\(""\);'
-          vids_replacement = r'''$("#vids").innerHTML=[["voice","Smart control, your way","Remote and voice-assistant control, as shown in a supplier demo."],["woven","Woven & Roman shades","Natural textures, fabric samples and remote control."]].map(d=>`<figure class="vid"><video data-s="assets/video/${d[0]}.mp4" autoplay muted loop playsinline preload="none" aria-label="${d[1]}"></video><figcaption><b>${d[1]}</b><span>${d[2]}</span></figcaption></figure>`).join("");'''
-          js, n1 = re.subn(vids_pattern, lambda _: vids_replacement, js, count=1, flags=re.S)
-          shp_pattern = r'\$\("#shp"\)\.innerHTML=.*?\.join\(""\);'
-          shp_replacement = r'''$("#shp").innerHTML=[["video","sky","Sky","Original sky.mp4 video."],["video","dark","Blackout in action","A room going dark as the shade closes."],["image","210946","Beyond the rectangle","Architectural windows with cellular shades."],["image","211001","Arched window solutions","Shaped shades for distinctive openings."]].map(d=>d[0]==="video"?`<figure class="vid"><video src="assets/video/${d[1]}.mp4" controls autoplay muted loop playsinline preload="metadata" aria-label="${d[2]}"><source src="assets/video/${d[1]}.mp4" type="video/mp4"></video><figcaption><b>${d[2]}</b><span>${d[3]}</span></figcaption></figure>`:`<figure class="vid"><img src="assets/img/inshaden-reference/Beyond-the-rectangle-${d[1]}.png" alt="${d[2]}" loading="lazy"><figcaption><b>${d[2]}</b><span>${d[3]}</span></figcaption></figure>`).join("");'''
-          js, n2 = re.subn(shp_pattern, lambda _: shp_replacement, js, count=1, flags=re.S)
-          if n1 == 1 and n2 == 1:
-              js_path.write_text(js)
-              print("Updated legacy inspiration and special-window media.")
-          else:
-              print("Legacy media renderer not present; preserving the new single-page design.")
-          PY
-          else
-            echo "New single-page design detected; skipping legacy js/main.js edits."
-          fi
-          python - <<'PY'
-          from pathlib import Path
-          html_path = Path("_site/index.html")
-          html = html_path.read_text()
-          bath = '''
-          <section class="bath-session" id="bath-session">
-            <div class="bath-session-heading"><p class="eyebrow">ROOM INSPIRATION / BATH SESSION</p><h2>A softer start<br><em>to every day.</em></h2><p>Cellular shades bring privacy and softly filtered daylight to a calm, considered bathroom.</p></div>
-            <div class="bath-session-grid">
-              <figure><img src="assets/img/inshaden-reference/bath-session-211125.png" alt="Bathroom with a cellular shade beside a freestanding bathtub" loading="lazy"><figcaption>Privacy with natural daylight</figcaption></figure>
-              <figure><img src="assets/img/inshaden-reference/bath-session-211143.png" alt="Close-up and room views of cellular shades in a bathroom" loading="lazy"><figcaption>Cellular details and light control</figcaption></figure>
-            </div>
-          </section>
-          '''
-          if 'id="bath-session"' not in html and "<footer" in html:
-              html = html.replace("<footer", bath + "\\n<footer", 1)
-              html_path.write_text(html)
-          PY
-          # CSS folder is absent in the new single-page package; create it safely.
-          mkdir -p _site/css
-          # Ensure the original sky video is available under its exact filename.
-          python - <<'PY'
-          from pathlib import Path
-          from zipfile import ZipFile
-          import shutil
-          target = Path("_site/assets/video/sky.mp4")
-          if not target.exists():
-              for archive in [Path("INSHADEN/INSHADEN-deploy-ready.zip"), Path("INSHADEN/INSHADEN-prototype-1.zip"), Path("INSHADEN/INSHADEN_remaining_part1.zip"), Path("INSHADEN/INSHADEN_remaining_part2.zip")]:
-                  if not archive.exists():
-                      continue
-                  with ZipFile(archive) as z:
-                      matches = [n for n in z.namelist() if Path(n).name.lower() == "sky.mp4"]
-                      if matches:
-                          target.parent.mkdir(parents=True, exist_ok=True)
-                          with z.open(matches[0]) as src, target.open("wb") as dst:
-                              shutil.copyfileobj(src, dst)
-                          break
-          if not target.exists():
-              raise SystemExit("Original sky.mp4 not found in deploy package or uploaded ZIP archives.")
-          print("Verified original sky.mp4.")
-          PY
-
-          # Publish the committed curtain image and update its card after the page renders.
-          python - <<'PY'
-          from pathlib import Path
-          import shutil
-
-          source = Path("INSHADEN/Motorized Curtain.png")
-          if not source.is_file():
-              raise SystemExit("Committed image not found: " + str(source))
-          target = Path("_site/products/Motorized Curtain.png")
-          target.parent.mkdir(parents=True, exist_ok=True)
-          shutil.copy2(source, target)
-
-          html_path = Path("_site/index.html")
-          html = html_path.read_text()
-          script = r"""
-          <script>
-          (() => {
-            const apply = () => {
-              const headings = [...document.querySelectorAll('h1,h2,h3,h4,h5,h6')]
-                .filter(el => el.textContent.trim().toLowerCase() === 'motorized curtains & tracks');
-              for (const heading of headings) {
-                let card = heading;
-                while (card && !(card.textContent.includes('Coming soon') && card.textContent.toLowerCase().includes('moves sideways'))) card = card.parentElement;
-                if (!card) {
-                  card = heading.parentElement;
-                  while (card && !card.textContent.includes('Coming soon')) card = card.parentElement;
-                }
-                if (!card || card.querySelector('.motorized-curtain-promo')) continue;
-                const placeholder = [...card.querySelectorAll('p,span,div')]
-                  .find(el => el.children.length === 0 && /coming soon\.?/i.test(el.textContent.trim()));
-                const img = document.createElement('img');
-                img.className = 'motorized-curtain-promo';
-                img.src = 'products/Motorized%20Curtain.png';
-                img.alt = 'INSHADEN motorized curtains and tracks';
-                img.loading = 'lazy';
-                img.style.cssText = 'display:block;width:116%;max-width:none;height:auto;max-height:700px;object-fit:contain;margin:18px 0 0 -8%;border-radius:10px';
-                if (placeholder) placeholder.replaceWith(img);
-                else heading.insertAdjacentElement('afterend', img);
-              }
-
-              // Replace every remaining Coming soon label with a contact CTA:
-              // these offerings can already be discussed with the INSHADEN team.
-              const pending = [...document.querySelectorAll('body *')]
-                .filter(el => el.children.length === 0 && /^coming soon[.!:]?$/i.test(el.textContent.trim()));
-              for (const label of pending) {
-                const link = document.createElement('a');
-                link.className = 'button dark coming-soon-contact';
-                link.href = '#contact';
-                link.textContent = 'Contact INSHADEN ↗';
-                link.setAttribute('aria-label', 'Contact INSHADEN about this available service');
-                label.replaceWith(link);
-              }
-            };
-            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', apply);
-            else apply();
-            new MutationObserver(apply).observe(document.documentElement, {childList:true,subtree:true});
-          })();
-          </script>
-          """
-          if 'motorized-curtain-promo' not in html:
-              html = html.replace('</body>', script + '\\n</body>', 1)
-              html_path.write_text(html)
-          print("Added runtime integration for the Motorized curtains & tracks card.")
-          PY
-
-
-          # Promote the newly uploaded immersive design to the live homepage.
-          # Its archive contains a self-contained index.html with embedded media.
           python - <<'PY'
           from pathlib import Path
           from zipfile import ZipFile
@@ -310,130 +44,67 @@ jobs:
 
           archive = Path("INSHADEN/inshaden-site (1).zip")
           if not archive.is_file():
-              raise SystemExit("New INSHADEN design archive is missing.")
+              raise SystemExit("Missing new self-contained design: INSHADEN/inshaden-site (1).zip")
+
           with ZipFile(archive) as z:
-              candidates = [n for n in z.namelist() if Path(n).name == "index.html"]
-              if not candidates:
-                  raise SystemExit("The new design archive has no index.html.")
-              # The uploaded package is a single-page release; use its root page.
-              name = min(candidates, key=lambda n: (n.count("/"), len(n)))
-              with z.open(name) as src:
-                  html = src.read().decode("utf-8")
+              pages = [n for n in z.namelist() if Path(n).name == "index.html" and not n.endswith("/")]
+              if len(pages) != 1:
+                  raise SystemExit(f"Expected exactly one index.html in the new design ZIP; found {len(pages)}: {pages}")
+              html = z.read(pages[0]).decode("utf-8")
 
-          # Replace the ZIP's embedded demo iframe with the full, dedicated
-          # 360-degree Window Tour already maintained in INSHADEN/window-tour.html.
-          tour_iframe = r'<iframe id="tourFrame" title="INSHADEN 360 degree Window Tour" loading="lazy" src="window-tour.html" style="display:block;width:100%;height:min(88vh,760px);min-height:560px;border:0" allow="fullscreen"></iframe>'
-          html, count = re.subn(r"<iframe\b(?=[^>]*\bid=['\"]tourFrame['\"])[^>]*>.*?</iframe>", lambda _: tour_iframe, html, count=1, flags=re.S|re.I)
-          if count != 1:
-              raise SystemExit("Could not find the ZIP's Window Tour iframe to connect the dedicated 360 tour.")
-          html = html.replace('id="tourBtn" class="btn" href="#tour" aria-disabled="true"', 'id="tourBtn" class="btn" href="window-tour.html"')
-          html = html.replace('360° tour — coming soon', 'Explore the 360° room ↗')
+          required = ['id="heroFrame"', 'id="tourFrame"', 'id="tourBtn"', 'id="gable"', 'id="shades"']
+          for marker in required:
+              if marker not in html:
+                  raise SystemExit(f"New self-contained index.html is missing required marker: {marker}")
+          if html.count("data:video/mp4;base64") < 5:
+              raise SystemExit("New self-contained index.html must contain at least five embedded MP4 videos.")
+          if html.count("data:audio/") < 1:
+              raise SystemExit("New self-contained index.html must contain at least one embedded audio resource.")
+
+          # Replace the entire old srcdoc iframe. Setting src alone is not enough:
+          # browsers prioritize srcdoc over src.
+          tour_iframe = '<iframe id="tourFrame" title="INSHADEN interactive 360 degree window tour" loading="lazy" src="window-tour.html" style="display:block;width:100%;height:min(88vh,760px);min-height:560px;border:0" allow="fullscreen"></iframe>'
+          html, iframe_count = re.subn(
+              r'<iframe\\b(?=[^>]*\\bid=["\\\']tourFrame["\\\'])[^>]*>.*?</iframe>',
+              lambda _: tour_iframe,
+              html,
+              count=1,
+              flags=re.I | re.S
+          )
+          if iframe_count != 1:
+              raise SystemExit("Could not replace the old tourFrame/srcdoc iframe with window-tour.html.")
+
+          # The design validates TOUR_URL as an absolute HTTPS URL.
+          html, url_count = re.subn(
+              r'var\\s+TOUR_URL\\s*=\\s*["\\\'][^"\\\']*["\\\']\\s*;',
+              'var TOUR_URL="https://inshaden.com/window-tour.html";',
+              html,
+              count=1
+          )
+          if url_count != 1:
+              raise SystemExit("Could not set the new design's TOUR_URL variable.")
+
           if not Path("_site/window-tour.html").is_file():
-              raise SystemExit("Dedicated 360 tour file is missing from the INSHADEN site build.")
+              raise SystemExit("window-tour.html is missing from the assembled Pages root.")
+          if not Path("_site/window-tour").is_dir():
+              raise SystemExit("The window-tour project folder is missing from the assembled Pages root.")
 
-          # Bring forward the reference galleries and motorized-curtain artwork
-          # already integrated into the previous INSHADEN release.
-          additions = r"""
-          <section class="inshaden-legacy-gallery" id="beyond-rectangle-gallery">
-            <div class="bath-session-heading">
-              <p class="eyebrow">BEYOND THE RECTANGLE</p>
-              <h2>Solutions for<br><em>distinctive windows.</em></h2>
-              <p>Explore shaped openings, architectural windows and custom shade possibilities.</p>
-            </div>
-            <div class="bath-session-grid">
-              <figure><img src="assets/img/inshaden-reference/Beyond-the-rectangle-210946.png" alt="Architectural window with a custom cellular shade" loading="lazy"><figcaption>Architectural window solutions</figcaption></figure>
-              <figure><img src="assets/img/inshaden-reference/Beyond-the-rectangle-211001.png" alt="Arched window with a custom shade" loading="lazy"><figcaption>Shaped and specialty windows</figcaption></figure>
-            </div>
-          </section>
-          <section class="bath-session" id="bath-session">
-            <div class="bath-session-heading"><p class="eyebrow">ROOM INSPIRATION / BATH SESSION</p><h2>A softer start<br><em>to every day.</em></h2><p>Cellular shades bring privacy and softly filtered daylight to a calm, considered bathroom.</p></div>
-            <div class="bath-session-grid">
-              <figure><img src="assets/img/inshaden-reference/bath-session-211125.png" alt="Bathroom with cellular shades beside a freestanding bathtub" loading="lazy"><figcaption>Privacy with natural daylight</figcaption></figure>
-              <figure><img src="assets/img/inshaden-reference/bath-session-211143.png" alt="Cellular shades in a bathroom" loading="lazy"><figcaption>Cellular details and light control</figcaption></figure>
-            </div>
-          </section>
-          <section class="motorized-curtain-feature" id="motorized-curtains">
-            <div><p class="eyebrow">MOVES SIDEWAYS</p><h2>Motorized curtains &amp; tracks</h2><p>Elegant movement, effortless control and a considered finish for your windows.</p><a class="btn" href="#contact">Contact INSHADEN ↗</a></div>
-            <img src="products/Motorized Curtain.png" alt="INSHADEN motorized curtains and tracks" loading="lazy">
-          </section>
-          <style>
-            .inshaden-legacy-gallery,.bath-session{padding:76px 8%;background:#f3f0e8}
-            .inshaden-legacy-gallery .bath-session-heading,.bath-session-heading{max-width:720px;margin:0 auto 34px;text-align:center}
-            .bath-session-heading h2{font-family:"Cormorant Garamond",serif;font-size:clamp(38px,5vw,62px);line-height:1.05;color:#303b31}
-            .bath-session-heading h2 em{color:#839078}
-            .bath-session-heading p:last-child{color:#73796e;font-size:13px;line-height:1.8}
-            .bath-session-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;max-width:1180px;margin:auto}
-            .bath-session-grid figure{margin:0;background:#fff;padding:10px;border:1px solid #e4e0d6}
-            .bath-session-grid img{width:100%;height:400px;object-fit:contain;background:#eeeae1}
-            .bath-session-grid figcaption{padding:12px 6px 4px;color:#60695d;font-size:11px}
-            .motorized-curtain-feature{padding:76px 8%;display:grid;grid-template-columns: minmax(0, .8fr) minmax(0,1.2fr);gap:36px;align-items:center;background:#1d1b17;color:#f6f1e8}
-            .motorized-curtain-feature h2{font:clamp(34px,4vw,54px)/1.08 "Cormorant Garamond",serif}
-            .motorized-curtain-feature p{line-height:1.8;color:#c8c0b3}
-            .motorized-curtain-feature img{width:100%;height:auto;max-height:620px;object-fit:contain}
-            @media(max-width:700px){.bath-session-grid{grid-template-columns:1fr}.bath-session-grid img{height:auto;max-height:520px}.motorized-curtain-feature{grid-template-columns:1fr;padding:56px 6%}}
-          </style>
-          <script>
-          (() => {
-            const apply = () => {
-              for (const el of [...document.querySelectorAll('body *')]) {
-                if (el.children.length || !/^coming soon[.!:]?$/i.test(el.textContent.trim())) continue;
-                const a = document.createElement('a');
-                a.className = 'btn';
-                a.href = '#contact';
-                a.textContent = 'Contact INSHADEN ↗';
-                el.replaceWith(a);
-              }
-            };
-            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', apply);
-            else apply();
-            new MutationObserver(apply).observe(document.documentElement,{childList:true,subtree:true});
-          })();
-          </script>
-          """
-          html_path = Path("_site/index.html")
-          if 'id="beyond-rectangle-gallery"' not in html:
-              if "</body>" not in html:
-                  raise SystemExit("New design has no closing body tag.")
-              html = html.replace("</body>", additions + "\n</body>", 1)
-          html_path.write_text(html)
-          print("Published the new immersive design and integrated existing INSHADEN galleries, motorized curtains and contact actions.")
+          out = Path("_site/index.html")
+          out.write_text(html, encoding="utf-8")
+
+          # Re-read the exact deploy artifact and verify the integration.
+          deployed = out.read_text(encoding="utf-8")
+          if 'src="window-tour.html"' not in deployed or "srcdoc=" in re.search(r'<iframe\\b(?=[^>]*\\bid=["\\\']tourFrame["\\\'])[^>]*>', deployed, re.I).group(0):
+              raise SystemExit("The deployed tourFrame is not using the dedicated window-tour.html page.")
+          if 'var TOUR_URL="https://inshaden.com/window-tour.html";' not in deployed:
+              raise SystemExit("The deployed tour button URL was not configured.")
+          print("Verified self-contained INSHADEN design: embedded media, tour iframe and absolute tour button URL.")
           PY
 
-          # Fail the deployment if any image/video referenced by the live page is missing.
-          python - <<'PY'
-          from pathlib import Path
-          root = Path("_site/assets")
-          required = [
-              "img/cell.jpg", "img/daynight.jpg", "img/zebra.jpg", "img/roman.jpg",
-              "img/roller.jpg", "img/sheer.jpg", "img/gable.jpg", "img/roof.jpg",
-              "img/tour.jpg", "img/c0.jpg", "img/c1.jpg", "img/c2.jpg", "img/c3.jpg",
-              "img/c4.jpg", "img/c5.jpg", "video/inshaden-hero-scrub.mp4",
-              "video/voice.mp4", "video/woven.mp4", "video/sky.mp4", "video/dark.mp4",
-          ]
-          missing = [name for name in required if not (root / name).is_file()]
-          if missing:
-              raise SystemExit("Missing INSHADEN media: " + ", ".join(missing))
-          print(f"Verified {len(required)} INSHADEN image/video assets.")
-          PY
-
-          # Verify supplier gallery only when its extraction was explicitly enabled.
-          if [ "${INSHADEN_ADD_SUPPLIER_GALLERY:-false}" = "true" ]; then
-            python - <<'PY'
-          from pathlib import Path
-          root = Path("_site/assets/img/supplier-categories")
-          expected = [p for p in root.iterdir() if p.is_file()] if root.exists() else []
-          if len(expected) < 30:
-              raise SystemExit(f"Supplier gallery is enabled, but expected at least 30 categorized images and found {len(expected)}.")
-          print(f"Verified {len(expected)} categorized supplier images.")
-          PY
-          else
-            echo "Supplier gallery extraction is disabled; skipping its optional image-count check."
-          fi
-
-          if [ -f _site/js/main.js ]; then node --check _site/js/main.js; else echo 'Single-page design: no external main.js to syntax-check.'; fi
-
-          rm -f _site/INSHADEN-prototype-1.zip _site/INSHADEN-deploy-ready.zip
           printf 'inshaden.com\\n' > _site/CNAME
+          test "$(cat _site/CNAME)" = "inshaden.com"
+          test -f _site/privacy.html
+          echo "INSHADEN build assembled successfully; legacy loose-media checks were intentionally removed."
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v4
@@ -443,4 +114,3 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
-
