@@ -115,7 +115,7 @@ jobs:
           ;(function(){
             function addMotorizedCurtainCard(){
               var headings = Array.prototype.slice.call(document.querySelectorAll("h1,h2,h3"));
-              var heading = headings.find(function(el){ return /explore\\s+products/i.test((el.textContent || "").trim()); });
+              var heading = headings.find(function(el){ return /explore\s+products/i.test((el.textContent || "").trim()); });
               if (!heading) return;
               var section = heading.closest("section") || heading.parentElement;
               if (!section || section.querySelector('[data-inshaden-motorized-card="true"]')) return;
