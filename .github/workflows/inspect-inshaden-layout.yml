@@ -1,6 +1,10 @@
 name: Inspect INSHADEN media layout
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/inspect-inshaden-layout.yml'
   workflow_dispatch:
 
 permissions:
