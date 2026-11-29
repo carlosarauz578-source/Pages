@@ -62,6 +62,35 @@ jobs:
           rm -f _site/INSHADEN-prototype-1.zip _site/INSHADEN-deploy-ready.zip
           printf 'inshaden.com\n' > _site/CNAME
 
+      - name: Inspect INSHADEN package versions
+        run: |
+          set -euo pipefail
+          for archive in INSHADEN/INSHADEN-prototype-1.zip INSHADEN/INSHADEN-deploy-ready.zip; do
+            echo "===== $archive ====="
+            if [ -f "$archive" ]; then
+              unzip -Z1 "$archive" | grep -Ei '(^|/)(index|home).*\\.html$|\\.(mp4|webm|mov)$|\\.(png|jpe?g|webp)        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+ | head -80 || true
+              while IFS= read -r htmlfile; do
+                [ -n "$htmlfile" ] || continue
+                echo "--- HTML markers: $htmlfile ---"
+                unzip -p "$archive" "$htmlfile" | grep -Ein -m 30 'coming soon|coming next|explore products|find your shade|see it in motion|beyond the rectangle|shop now|explore product' || true
+              done < <(unzip -Z1 "$archive" | grep -Ei '(^|/)(index|home).*\\.html        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+ | head -10)
+            fi
+          done
+
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
