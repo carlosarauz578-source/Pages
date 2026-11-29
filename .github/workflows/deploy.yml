@@ -100,6 +100,51 @@ jobs:
           html_path.write_text(html)
           print("Separated voice/woven inspiration clips from skylight/blackout special-shape clips.")
           PY
+          # Display every product and special-window photo without cropping its subject.
+          cat >> _site/css/main.css <<'CSS'
+          /* INSHADEN image layout: show complete product and architectural photos. */
+          #prods .card > img {
+            aspect-ratio: 1 / 1;
+            object-fit: contain;
+            object-position: center;
+            padding: 10px;
+            background: var(--card);
+          }
+          #shp .card > img {
+            aspect-ratio: 16 / 10;
+            object-fit: contain;
+            object-position: center;
+            padding: 12px;
+            background: var(--card);
+          }
+          #colors .col > img,
+          #tour .col > img {
+            object-fit: contain;
+            object-position: center;
+          }
+          @media (max-width: 700px) {
+            #prods .card > img { padding: 8px; }
+            #shp .card > img { padding: 8px; }
+          }
+          CSS
+
+          # Fail the deployment if any image/video referenced by the live page is missing.
+          python - <<'PY'
+          from pathlib import Path
+          root = Path("_site/assets")
+          required = [
+              "img/cell.jpg", "img/daynight.jpg", "img/zebra.jpg", "img/roman.jpg",
+              "img/roller.jpg", "img/sheer.jpg", "img/gable.jpg", "img/roof.jpg",
+              "img/tour.jpg", "img/c0.jpg", "img/c1.jpg", "img/c2.jpg", "img/c3.jpg",
+              "img/c4.jpg", "img/c5.jpg", "video/inshaden-hero-scrub.mp4",
+              "video/voice.mp4", "video/woven.mp4", "video/sky.mp4", "video/dark.mp4",
+          ]
+          missing = [name for name in required if not (root / name).is_file()]
+          if missing:
+              raise SystemExit("Missing INSHADEN media: " + ", ".join(missing))
+          print(f"Verified {len(required)} INSHADEN image/video assets.")
+          PY
+
           node --check _site/js/main.js
 
           rm -f _site/INSHADEN-prototype-1.zip _site/INSHADEN-deploy-ready.zip
