@@ -27,16 +27,39 @@ jobs:
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
-      - name: Prepare published site from the original ZIP
+      - name: Assemble the complete INSHADEN folder
         run: |
           set -euo pipefail
           mkdir -p _site
-          tar --exclude='./.git' --exclude='./.github' --exclude='./_site' --exclude='./INSHADEN/INSHADEN-deploy-ready.zip' -cf - . | tar -xf - -C _site
-          test -f INSHADEN/INSHADEN-deploy-ready.zip
-          mkdir -p /tmp/inshaden-release
-          unzip -q INSHADEN/INSHADEN-deploy-ready.zip -d /tmp/inshaden-release
-          test -d /tmp/inshaden-release/INSHADEN
-          cp -a /tmp/inshaden-release/INSHADEN/. _site/
+          tar --exclude='./.git' --exclude='./.github' --exclude='./_site' -cf - . | tar -xf - -C _site
+
+          test -d INSHADEN
+          rsync -a --exclude='*.zip' INSHADEN/ _site/
+
+          # Restore all resources from the prototype archive first.
+          if [ -f INSHADEN/INSHADEN-prototype-1.zip ]; then
+            mkdir -p /tmp/inshaden-prototype
+            unzip -oq INSHADEN/INSHADEN-prototype-1.zip -d /tmp/inshaden-prototype
+            if [ -d /tmp/inshaden-prototype/INSHADEN ]; then
+              rsync -a /tmp/inshaden-prototype/INSHADEN/ _site/
+            else
+              rsync -a /tmp/inshaden-prototype/ _site/
+            fi
+          fi
+
+          # Apply the deploy-ready package last so its final page files take precedence,
+          # while keeping any additional media/resources supplied by the prototype.
+          if [ -f INSHADEN/INSHADEN-deploy-ready.zip ]; then
+            mkdir -p /tmp/inshaden-release
+            unzip -oq INSHADEN/INSHADEN-deploy-ready.zip -d /tmp/inshaden-release
+            if [ -d /tmp/inshaden-release/INSHADEN ]; then
+              rsync -a /tmp/inshaden-release/INSHADEN/ _site/
+            else
+              rsync -a /tmp/inshaden-release/ _site/
+            fi
+          fi
+
+          rm -f _site/INSHADEN-prototype-1.zip _site/INSHADEN-deploy-ready.zip
           printf 'inshaden.com\n' > _site/CNAME
 
       - name: Upload artifact
