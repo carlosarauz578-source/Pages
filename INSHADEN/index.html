@@ -239,8 +239,8 @@ makeBuilding=function(id,title,x,z,type,wall,roof,desc,url,kind){let g;if(id!=="
 if(id==="contact"){office(g,wm);finish(g,id,title,desc,url,kind,6.6,6.6,5.4,.3,.3)}else if(id==="store"){mall(g,wm,roof);finish(g,id,title,desc,url,kind,5.4,6.4,6.5,0,.85)}else{house(g,wm,roof,id);finish(g,id,title,desc,url,kind,4.4,5.2,4.7,0,.25)}}
 const s=SLOT[id];g.position.set(s[0],2.24,s[1]);g.rotation.y=s[2];g.scale.setScalar(BS);g.userData.top=(g.userData.top||4.4)*BS+.3;return g};
 
-const home=makeBuilding("home","360° Tour · Home A",-9,3,"home","#d8c9b2","#4d4b45","Explore the first home: living room, kitchen and bedroom in a 360-degree panoramic tour.","window-tour.html?home=A","tour");
-const homeB=makeBuilding("homeB","360° Tour · Home B",-8,-3.7,"home","#c8c1b3","#59616a","Discover a second home with its own 360-degree tour, with a separate living room, kitchen and bedroom.","window-tour.html?home=B","tour");
+const home=makeBuilding("home","360° Tour · Home A",-9,3,"home","#d8c9b2","#4d4b45","Explore the first home: living room, kitchen and bedroom in a 360-degree panoramic tour.","home-a.html","tour");
+const homeB=makeBuilding("homeB","360° Tour · Home B",-8,-3.7,"home","#c8c1b3","#59616a","Discover a second home with its own 360-degree tour, with a separate living room, kitchen and bedroom.","home-b.html","tour");
 const store=makeBuilding("store","Smart Store",-3.2,-7,"commercial","#c9b99f","#494a49","Discover the collection of curtains, blinds and smart window solutions.","smart-store.html","store");
 const studio=makeBuilding("studio","Design Studio",6.6,-6.1,"commercial","#d6d0c3","#565c5c","Explore inspiration, styles and design solutions for your spaces.","design-studio.html","studio");
 const welcome=makeBuilding("welcome","About INSHADEN",9,4.5,"commercial","#c7b59a","#474846","Discover the meaning of INSHADEN and the philosophy behind Inside Shade Haven.","about.html","welcome");
