@@ -27,7 +27,7 @@ jobs:
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
-      - name: Assemble and verify INSHADEN
+      - name: Assemble and verify site
         shell: bash
         run: |
           set -euo pipefail
@@ -35,101 +35,50 @@ jobs:
           tar --exclude='./.git' --exclude='./.github' --exclude='./_site' -cf - . | tar -xf - -C _site
 
           test -d INSHADEN
+          test -f INSHADEN/index.html
           rsync -a --exclude='*.zip' INSHADEN/ _site/
 
           python - <<'PY'
           from pathlib import Path
-          from zipfile import ZipFile
           import re
 
-          archive = Path("INSHADEN/inshaden-site (1).zip")
-          if not archive.is_file():
-              raise SystemExit("Missing new self-contained design: INSHADEN/inshaden-site (1).zip")
-
-          with ZipFile(archive) as z:
-              pages = [n for n in z.namelist() if Path(n).name == "index.html" and not n.endswith("/")]
-              if len(pages) != 1:
-                  raise SystemExit(f"Expected exactly one index.html in the new design ZIP; found {len(pages)}: {pages}")
-              html = z.read(pages[0]).decode("utf-8")
-
-          required = ['id="heroFrame"', 'id="tourFrame"', 'id="tourBtn"', 'id="gable"', 'id="shades"']
-          for marker in required:
+          html = Path("INSHADEN/index.html").read_text(encoding="utf-8")
+          for marker in ('id="heroFrame"', 'id="tourFrame"', 'id="tourBtn"'):
               if marker not in html:
-                  raise SystemExit(f"New self-contained index.html is missing required marker: {marker}")
-          if html.count("data:video/mp4;base64") < 5:
-              raise SystemExit("New self-contained index.html must contain at least five embedded MP4 videos.")
-          if html.count("data:audio/") < 1:
-              raise SystemExit("New self-contained index.html must contain at least one embedded audio resource.")
-
-          # Preserve the original embedded 3D Room Tour from the supplied HTML.
-          if 'id="tourFrame"' not in html:
-              raise SystemExit("The supplied design is missing its original 3D Room Tour.")
-
-          # Add the GitHub Window Tour as a second, independent section below it.
-          second_tour = '''
-          <section id="tour360" class="c" style="padding:72px 5vw 0;background:#141413;color:#f7f5f0;max-width:none">
-            <div style="max-width:1200px;margin:0 auto 24px">
-              <p class="ey dark-ey">A separate experience</p>
-              <h2>360° Home Tour</h2>
-              <p class="lead" style="color:#a89f90">Explore the home and rooms in 360°. Choose a space, select a window treatment, and test how it opens and closes. This tour is independent from the 3D Room Tour above.</p>
-              <p style="margin:20px 0"><a class="btn" href="window-tour.html" target="_blank" rel="noopener" style="border-color:#f7f5f0;color:#f7f5f0">Open 360° Home Tour in a new tab ↗</a></p>
-            </div>
-            <iframe id="repoTourFrame" src="window-tour.html" title="Independent 360 degree INSHADEN Home Tour" loading="lazy" allow="fullscreen; xr-spatial-tracking" style="display:block;width:100%;height:min(88vh,820px);min-height:560px;border:0;background:#17191c"></iframe>
-          </section>
-          '''
-          tour_pattern = r"""(<iframe\b(?=[^>]*\bid=["']tourFrame["'])[^>]*>.*?</iframe>\s*</div>)"""
-          html, tour_count = re.subn(
-              tour_pattern,
-              lambda match: match.group(1) + "\n" + second_tour,
-              html,
-              count=1,
-              flags=re.I | re.S
-          )
-          if tour_count != 1:
-              raise SystemExit("Could not place the 360° Home Tour as a separate section.")
-
-          # Add separate navigation links for the two tours.
-          nav_pattern = r"""<a\b[^>]*href=["']#tour["'][^>]*>.*?</a>"""
-          html, nav_count = re.subn(
-              nav_pattern,
-              '<a href="#tour">3D Room Tour</a><a href="#tour360">360° Home Tour</a>',
-              html,
-              count=1,
-              flags=re.I | re.S
-          )
-          if nav_count != 1:
-              raise SystemExit("Could not add separate navigation links for both tours.")
-
-          # The first tour's button scrolls to the second section, not into its iframe.
-          button_pattern = r"""var\s+TOUR_URL\s*=\s*["'][^"']*["']\s*;\s*var\s+tb\s*=\s*document\.getElementById\(["']tourBtn["']\);\s*if\(tb\)\{.*?\}"""
-          button_replacement = "var tb=document.getElementById('tourBtn');if(tb){tb.href='#tour360';tb.removeAttribute('aria-disabled');tb.textContent='Explore the separate 360° Home Tour';}"
-          html, button_count = re.subn(button_pattern, button_replacement, html, count=1, flags=re.S)
-          if button_count != 1:
-              raise SystemExit("Could not connect the first tour's button to the separate second section.")
+                  raise SystemExit(f"The uploaded INSHADEN/index.html is missing: {marker}")
 
           if not Path("_site/window-tour.html").is_file():
-              raise SystemExit("window-tour.html is missing from the assembled Pages root.")
+              raise SystemExit("INSHADEN/window-tour.html is missing.")
           if not Path("_site/window-tour").is_dir():
-              raise SystemExit("The window-tour project folder is missing from the assembled Pages root.")
+              raise SystemExit("INSHADEN/window-tour assets folder is missing.")
 
-          out = Path("_site/index.html")
-          out.write_text(html, encoding="utf-8")
+          # Activate the independent 360° tour link in the newly uploaded design.
+          html, count = re.subn(
+              r"""var\s+TOUR_URL\s*=\s*["'][^"']*["']""",
+              'var TOUR_URL="window-tour.html"',
+              html,
+              count=1
+          )
+          if count != 1:
+              raise SystemExit("Could not activate the 360° Home Tour button.")
 
-          # Re-read the exact deploy artifact and verify the integration.
-          deployed = out.read_text(encoding="utf-8")
-          if 'id="tourFrame"' not in deployed or "srcdoc=" not in re.search(r"""<iframe\b(?=[^>]*\bid=["']tourFrame["'])[^>]*>""", deployed, re.I).group(0):
-              raise SystemExit("The original embedded 3D Room Tour was not preserved.")
-          if 'id="repoTourFrame"' not in deployed or 'src="window-tour.html"' not in deployed:
-              raise SystemExit("The separate GitHub 360° Home Tour was not added.")
-          if 'href="#tour360"' not in deployed or 'href="#tour">3D Room Tour</a>' not in deployed:
-              raise SystemExit("The two independent tour navigation links are missing.")
-          print("Verified both independent tours: original embedded 3D Room Tour and separate GitHub 360° Home Tour.")
+          # Publish the exact uploaded design at the domain root and retain /INSHADEN/.
+          Path("_site/index.html").write_text(html, encoding="utf-8")
+          Path("_site/INSHADEN/index.html").write_text(html, encoding="utf-8")
+
+          deployed = Path("_site/index.html").read_text(encoding="utf-8")
+          if 'id="heroFrame"' not in deployed or 'id="tourFrame"' not in deployed:
+              raise SystemExit("The uploaded interactive design did not survive assembly.")
+          if 'var TOUR_URL="window-tour.html"' not in deployed:
+              raise SystemExit("The 360° Home Tour link is not active.")
+
+          print("Verified: latest uploaded INSHADEN design and independent 360° Home Tour link.")
           PY
 
           printf 'inshaden.com\n' > _site/CNAME
           test "$(cat _site/CNAME)" = "inshaden.com"
           test -f _site/privacy.html
-          echo "INSHADEN build assembled successfully; legacy loose-media checks were intentionally removed."
+          echo "Site assembled from the current INSHADEN/index.html."
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v4
