@@ -61,28 +61,51 @@ jobs:
           if html.count("data:audio/") < 1:
               raise SystemExit("New self-contained index.html must contain at least one embedded audio resource.")
 
-          # Replace the entire old srcdoc iframe. Setting src alone is not enough:
-          # browsers prioritize srcdoc over src.
-          tour_iframe = '<iframe id="tourFrame" title="INSHADEN interactive 360 degree window tour" loading="lazy" src="window-tour.html" style="display:block;width:100%;height:min(88vh,760px);min-height:560px;border:0" allow="fullscreen"></iframe>'
-          html, iframe_count = re.subn(
-              r"""<iframe\b(?=[^>]*\bid=["']tourFrame["'])[^>]*>.*?</iframe>""",
-              lambda _: tour_iframe,
+          # Preserve the original embedded 3D Room Tour from the supplied HTML.
+          if 'id="tourFrame"' not in html:
+              raise SystemExit("The supplied design is missing its original 3D Room Tour.")
+
+          # Add the GitHub Window Tour as a second, independent section below it.
+          second_tour = '''
+          <section id="tour360" class="c" style="padding:72px 5vw 0;background:#141413;color:#f7f5f0;max-width:none">
+            <div style="max-width:1200px;margin:0 auto 24px">
+              <p class="ey dark-ey">A separate experience</p>
+              <h2>360° Home Tour</h2>
+              <p class="lead" style="color:#a89f90">Explore the home and rooms in 360°. Choose a space, select a window treatment, and test how it opens and closes. This tour is independent from the 3D Room Tour above.</p>
+              <p style="margin:20px 0"><a class="btn" href="window-tour.html" target="_blank" rel="noopener" style="border-color:#f7f5f0;color:#f7f5f0">Open 360° Home Tour in a new tab ↗</a></p>
+            </div>
+            <iframe id="repoTourFrame" src="window-tour.html" title="Independent 360 degree INSHADEN Home Tour" loading="lazy" allow="fullscreen; xr-spatial-tracking" style="display:block;width:100%;height:min(88vh,820px);min-height:560px;border:0;background:#17191c"></iframe>
+          </section>
+          '''
+          tour_pattern = r"""(<iframe\b(?=[^>]*\bid=["']tourFrame["'])[^>]*>.*?</iframe>\s*</div>)"""
+          html, tour_count = re.subn(
+              tour_pattern,
+              lambda match: match.group(1) + "\n" + second_tour,
               html,
               count=1,
               flags=re.I | re.S
           )
-          if iframe_count != 1:
-              raise SystemExit("Could not replace the old tourFrame/srcdoc iframe with window-tour.html.")
+          if tour_count != 1:
+              raise SystemExit("Could not place the 360° Home Tour as a separate section.")
 
-          # The design validates TOUR_URL as an absolute HTTPS URL.
-          html, url_count = re.subn(
-              r"""var\s+TOUR_URL\s*=\s*["'][^"']*["']\s*;""",
-              'var TOUR_URL="https://inshaden.com/window-tour.html";',
+          # Add separate navigation links for the two tours.
+          nav_pattern = r"""<a\b[^>]*href=["']#tour["'][^>]*>.*?</a>"""
+          html, nav_count = re.subn(
+              nav_pattern,
+              '<a href="#tour">3D Room Tour</a><a href="#tour360">360° Home Tour</a>',
               html,
-              count=1
+              count=1,
+              flags=re.I | re.S
           )
-          if url_count != 1:
-              raise SystemExit("Could not set the new design's TOUR_URL variable.")
+          if nav_count != 1:
+              raise SystemExit("Could not add separate navigation links for both tours.")
+
+          # The first tour's button scrolls to the second section, not into its iframe.
+          button_pattern = r"""var\s+TOUR_URL\s*=\s*["'][^"']*["']\s*;\s*var\s+tb\s*=\s*document\.getElementById\(["']tourBtn["']\);\s*if\(tb\)\{.*?\}"""
+          button_replacement = "var tb=document.getElementById('tourBtn');if(tb){tb.href='#tour360';tb.removeAttribute('aria-disabled');tb.textContent='Explore the separate 360° Home Tour';}"
+          html, button_count = re.subn(button_pattern, button_replacement, html, count=1, flags=re.S)
+          if button_count != 1:
+              raise SystemExit("Could not connect the first tour's button to the separate second section.")
 
           if not Path("_site/window-tour.html").is_file():
               raise SystemExit("window-tour.html is missing from the assembled Pages root.")
@@ -94,11 +117,13 @@ jobs:
 
           # Re-read the exact deploy artifact and verify the integration.
           deployed = out.read_text(encoding="utf-8")
-          if 'src="window-tour.html"' not in deployed or "srcdoc=" in re.search(r"""<iframe\b(?=[^>]*\bid=["']tourFrame["'])[^>]*>""", deployed, re.I).group(0):
-              raise SystemExit("The deployed tourFrame is not using the dedicated window-tour.html page.")
-          if 'var TOUR_URL="https://inshaden.com/window-tour.html";' not in deployed:
-              raise SystemExit("The deployed tour button URL was not configured.")
-          print("Verified self-contained INSHADEN design: embedded media, tour iframe and absolute tour button URL.")
+          if 'id="tourFrame"' not in deployed or "srcdoc=" not in re.search(r"""<iframe\b(?=[^>]*\bid=["']tourFrame["'])[^>]*>""", deployed, re.I).group(0):
+              raise SystemExit("The original embedded 3D Room Tour was not preserved.")
+          if 'id="repoTourFrame"' not in deployed or 'src="window-tour.html"' not in deployed:
+              raise SystemExit("The separate GitHub 360° Home Tour was not added.")
+          if 'href="#tour360"' not in deployed or 'href="#tour">3D Room Tour</a>' not in deployed:
+              raise SystemExit("The two independent tour navigation links are missing.")
+          print("Verified both independent tours: original embedded 3D Room Tour and separate GitHub 360° Home Tour.")
           PY
 
           printf 'inshaden.com\n' > _site/CNAME
