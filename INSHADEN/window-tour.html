@@ -184,7 +184,6 @@ const hsEls=[];
 function load(id){cur=SC.find(s=>s.id===id);type=STY[id].def;o=reduce?1:0;tgt=1;lon=2*Math.PI*cur.look/W;lat=0;fov=75;draw();
  hsEls.forEach(e=>e.remove());hsEls.length=0;
  cur.hs.forEach(h=>{const b=document.createElement('button');b.className='hs';b.setAttribute('aria-label',h.t);b.innerHTML='➜<span>'+h.t+'</span>';b.onclick=()=>load(h.to);document.body.appendChild(b);b._v=dir(h.x,h.y).multiplyScalar(400);hsEls.push(b)});
- [...$('homes').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.h===cur.home));
  buildTypes();$('rooms').innerHTML='';SC.filter(s=>s.home===requestedHome).forEach(s=>{const b=document.createElement('button');b.textContent=s.room;b.setAttribute('aria-pressed',s.id===cur.id);b.onclick=()=>load(s.id);$('rooms').appendChild(b)})}
 // The selected house is fixed by the neighborhood link (?home=A or ?home=B). No cross-house switch here.
 [['blinds','Horizontal blinds'],['roller','Roller shade'],['curtains','Curtains']].forEach(([k,t])=>{const b=document.createElement('button');b.textContent=t;b.dataset.k=k;b.setAttribute('aria-pressed',k===type);b.onclick=()=>{type=k;[...$('types').children].forEach(x=>x.setAttribute('aria-pressed',x===b));draw()};$('types').appendChild(b)});
