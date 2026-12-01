@@ -204,5 +204,5 @@ function loop(){requestAnimationFrame(loop);
  f.set(Math.cos(lat)*Math.cos(lon),Math.sin(lat),Math.cos(lat)*Math.sin(lon));cam.lookAt(f);R.render(scene,cam);
  hsEls.forEach(b=>{const p=b._v.clone().project(cam);const on=p.z<1&&b._v.clone().normalize().dot(f)>.2;b.style.display=on?'grid':'none';if(on)b.style.transform='translate('+((p.x+1)/2*innerWidth)+'px,'+((1-p.y)/2*innerHeight)+'px)'})}
 let n=0;const keys=Object.keys(IMG);
-keys.forEach(k=>{const i=new Image();i.onload=()=>{imgs[k]=i;if(++n===keys.length){load('la');loop()}};i.src=IMG[k]});
+const requestedHome=new URLSearchParams(location.search).get('home')==='B'?'B':'A';document.querySelector('.top h1').textContent=requestedHome==='B'?'Home B · 360° Tour':'Home A · 360° Tour';keys.forEach(k=>{const i=new Image();i.onload=()=>{imgs[k]=i;if(++n===keys.length){load(requestedHome==='B'?'lb':'la');loop()}};i.src=IMG[k]});
 </script></body></html>
