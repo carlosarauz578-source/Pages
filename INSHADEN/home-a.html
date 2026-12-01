@@ -33,6 +33,7 @@ input[type=range]{flex:1;accent-color:var(--sun);min-width:80px}
 <div id="view" aria-label="Casa ${home} 360 degree room view. Drag to look around."></div>
 <div class="top"><h1>Smart Window Tour</h1><div class="hint">Drag to look around · scroll to zoom</div></div>
 <div class="dock">
+ <div class="box"><p class="lab">Time of day · Ambiente</p><div class="seg" id="dayparts"><button type="button" data-time="morning" aria-pressed="true">☀ Morning</button><button type="button" data-time="afternoon" aria-pressed="false">🌤 Afternoon</button><button type="button" data-time="night" aria-pressed="false">🌙 Night</button></div></div>
  <div class="box"><p class="lab">Rooms in this home</p><div class="seg" id="rooms"></div></div>
  <div class="box ctl"><p class="lab" style="margin:0">Style in this room</p>
   <div class="seg" id="types"></div>
@@ -134,7 +135,30 @@ function winOld(x,y,w,h){cx.save();
   const panel=(px,pwid)=>{for(let k=0;k<pwid;k+=6){cx.fillStyle=(k/6)%2?'#cbbda6':'#d9cdb8';cx.fillRect(px+k,y-4,Math.min(6,pwid-k),h+10)}};
   panel(x-4,pw);panel(x+w+4-pw,pw)}
  cx.restore()}
-function draw(){if(!cur)return;cx.drawImage(imgs[cur.img],0,0,W,H);cur.wins.forEach(a=>win(...a));tex.needsUpdate=true}
+let daypart='morning';
+const DAYPARTS={
+ morning:{color:'rgba(255,226,170,.10)',mode:'soft-light'},
+ afternoon:{color:'rgba(255,177,91,.20)',mode:'soft-light'},
+ night:{color:'rgba(8,18,48,.58)',mode:'multiply'}
+};
+function paintDaypart(){
+ const d=DAYPARTS[daypart];cx.save();cx.globalCompositeOperation=d.mode;
+ cx.fillStyle=d.color;cx.fillRect(0,0,W,H);
+ if(daypart==='night'){
+  const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,'rgba(8,16,42,.10)');g.addColorStop(.55,'rgba(5,12,34,.20)');g.addColorStop(1,'rgba(2,7,24,.42)');
+  cx.fillStyle=g;cx.fillRect(0,0,W,H);
+ }else if(daypart==='afternoon'){
+  const g=cx.createLinearGradient(0,0,W,H);g.addColorStop(0,'rgba(255,211,143,.04)');g.addColorStop(1,'rgba(219,123,48,.13)');
+  cx.fillStyle=g;cx.fillRect(0,0,W,H);
+ }
+ cx.restore();
+}
+document.querySelectorAll('#dayparts [data-time]').forEach(b=>b.addEventListener('click',()=>{
+ daypart=b.dataset.time;
+ document.querySelectorAll('#dayparts [data-time]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+ draw();
+}));
+function draw(){if(!cur)return;cx.drawImage(imgs[cur.img],0,0,W,H);paintDaypart();cur.wins.forEach(a=>win(...a));tex.needsUpdate=true}
 
 /* v2: ventanas recalibradas + sombreado de profundidad */
 const _win=win;
