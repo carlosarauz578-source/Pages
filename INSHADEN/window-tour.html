@@ -33,7 +33,7 @@ input[type=range]{flex:1;accent-color:var(--sun);min-width:80px}
 <div id="view" aria-label="360 degree room view. Drag to look around."></div>
 <div class="top"><h1>Smart Window Tour</h1><div class="hint">Drag to look around · scroll to zoom</div></div>
 <div class="dock">
- <div class="box"><p class="lab">Home</p><div class="seg" id="homes"></div><p class="lab" style="margin-top:8px">Room</p><div class="seg" id="rooms"></div></div>
+ <div class="box"><p class="lab">Rooms in this home</p><div class="seg" id="rooms"></div></div>
  <div class="box ctl"><p class="lab" style="margin:0">Style in this room</p>
   <div class="seg" id="types"></div>
   <div class="row"><button id="bClose">Close</button><input id="sl" type="range" min="0" max="100" value="0" aria-label="Open amount"><button id="bOpen">Open</button></div>
@@ -185,8 +185,8 @@ function load(id){cur=SC.find(s=>s.id===id);type=STY[id].def;o=reduce?1:0;tgt=1;
  hsEls.forEach(e=>e.remove());hsEls.length=0;
  cur.hs.forEach(h=>{const b=document.createElement('button');b.className='hs';b.setAttribute('aria-label',h.t);b.innerHTML='➜<span>'+h.t+'</span>';b.onclick=()=>load(h.to);document.body.appendChild(b);b._v=dir(h.x,h.y).multiplyScalar(400);hsEls.push(b)});
  [...$('homes').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.h===cur.home));
- buildTypes();$('rooms').innerHTML='';SC.filter(s=>s.home===cur.home).forEach(s=>{const b=document.createElement('button');b.textContent=s.room;b.setAttribute('aria-pressed',s.id===cur.id);b.onclick=()=>load(s.id);$('rooms').appendChild(b)})}
-['A','B'].forEach(h=>{const b=document.createElement('button');b.textContent='Home '+h;b.dataset.h=h;b.onclick=()=>load(SC.find(s=>s.home===h).id);$('homes').appendChild(b)});
+ buildTypes();$('rooms').innerHTML='';SC.filter(s=>s.home===requestedHome).forEach(s=>{const b=document.createElement('button');b.textContent=s.room;b.setAttribute('aria-pressed',s.id===cur.id);b.onclick=()=>load(s.id);$('rooms').appendChild(b)})}
+// The selected house is fixed by the neighborhood link (?home=A or ?home=B). No cross-house switch here.
 [['blinds','Horizontal blinds'],['roller','Roller shade'],['curtains','Curtains']].forEach(([k,t])=>{const b=document.createElement('button');b.textContent=t;b.dataset.k=k;b.setAttribute('aria-pressed',k===type);b.onclick=()=>{type=k;[...$('types').children].forEach(x=>x.setAttribute('aria-pressed',x===b));draw()};$('types').appendChild(b)});
 $('bOpen').onclick=()=>{auto=false;$('auto').setAttribute('aria-pressed',false);tgt=1};$('bClose').onclick=()=>{auto=false;$('auto').setAttribute('aria-pressed',false);tgt=0};
 $('sl').oninput=e=>{auto=false;$('auto').setAttribute('aria-pressed',false);tgt=e.target.value/100};
@@ -204,5 +204,5 @@ function loop(){requestAnimationFrame(loop);
  f.set(Math.cos(lat)*Math.cos(lon),Math.sin(lat),Math.cos(lat)*Math.sin(lon));cam.lookAt(f);R.render(scene,cam);
  hsEls.forEach(b=>{const p=b._v.clone().project(cam);const on=p.z<1&&b._v.clone().normalize().dot(f)>.2;b.style.display=on?'grid':'none';if(on)b.style.transform='translate('+((p.x+1)/2*innerWidth)+'px,'+((1-p.y)/2*innerHeight)+'px)'})}
 let n=0;const keys=Object.keys(IMG);
-const requestedHome=new URLSearchParams(location.search).get('home')==='B'?'B':'A';document.querySelector('.top h1').textContent=requestedHome==='B'?'Home B · 360° Tour':'Home A · 360° Tour';keys.forEach(k=>{const i=new Image();i.onload=()=>{imgs[k]=i;if(++n===keys.length){load(requestedHome==='B'?'lb':'la');loop()}};i.src=IMG[k]});
+const requestedHome=new URLSearchParams(location.search).get('home')==='B'?'B':'A';document.querySelector('.top h1').textContent=requestedHome==='B'?'Home B · 360° Tour':'Home A · 360° Tour';document.querySelector('.lab').textContent=requestedHome==='B'?'Rooms · Home B':'Rooms · Home A';keys.forEach(k=>{const i=new Image();i.onload=()=>{imgs[k]=i;if(++n===keys.length){load(requestedHome==='B'?'lb':'la');loop()}};i.src=IMG[k]});
 </script></body></html>
