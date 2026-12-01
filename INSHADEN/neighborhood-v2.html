@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080d1a">
+<title>INSHADEN — Floating Neighborhood</title>
+<meta name="description" content="Explore the INSHADEN floating neighborhood in an interactive 3D world.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--gold:#dfc38e;--gold2:#b99a66;--glass:rgba(13,17,28,.68);--line:rgba(235,218,183,.4);--white:#fff8eb}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#070c18;color:var(--white);font-family:"DM Sans",sans-serif}#world{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 42%,#26324c 0%,#111a30 48%,#060a14 100%)}canvas{display:block;width:100%;height:100%}
+.top{position:fixed;z-index:5;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;padding:20px 3.1vw;pointer-events:none}.brand{pointer-events:auto;text-shadow:0 2px 18px #0008}.brandmark{font:600 clamp(24px,3vw,38px)/.9 "Cormorant Garamond",serif;letter-spacing:.14em}.brandtag{font-size:9px;letter-spacing:.27em;margin-top:8px;opacity:.9}.selectors{display:flex;align-items:center;gap:0;border:1px solid var(--line);border-radius:30px;background:var(--glass);backdrop-filter:blur(16px);box-shadow:0 8px 26px #0004;pointer-events:auto;overflow:hidden}.select-wrap{display:flex;align-items:center;gap:7px;padding:9px 13px;border-right:1px solid #ffffff35}.select-wrap:last-child{border:0}.select-wrap .ico{font-size:17px}.select-wrap select{appearance:none;border:0;outline:0;background:transparent;color:#fff;font:500 10px "DM Sans";cursor:pointer;max-width:92px}.select-wrap option{color:#25231f;background:#f3eadb}.select-wrap:after{content:"⌄";font-size:11px;color:#e4d4b5;margin-left:-5px;pointer-events:none}
+.labels{position:fixed;inset:0;z-index:3;pointer-events:none}.place-label{position:absolute;transform:translate(-50%,-100%);padding:7px 11px;border:1px solid #e4d0a4a6;border-radius:18px;background:rgba(9,13,22,.78);backdrop-filter:blur(9px);color:#fff7e7;white-space:nowrap;font:600 9px "DM Sans";letter-spacing:.06em;box-shadow:0 4px 16px #0006;transition:opacity .2s,background .2s}.place-label:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--gold);margin-right:7px;vertical-align:1px}.place-label.active{background:#d6b77d;color:#28231a}
+.joystick{position:fixed;z-index:6;left:22px;bottom:24px;width:88px;height:88px;border:1px solid #ffffff8c;border-radius:50%;background:rgba(12,18,31,.48);backdrop-filter:blur(12px);box-shadow:0 6px 22px #0004;display:grid;grid-template:1fr 1fr 1fr/1fr 1fr 1fr;align-items:center;justify-items:center}.joystick button{border:0;background:none;color:#fff;font-size:20px;cursor:pointer;width:26px;height:26px;padding:0}.joystick .up{grid-area:1/2}.joystick .left{grid-area:2/1}.joystick .center{grid-area:2/2;width:16px;height:16px;border-radius:50%;background:#fff}.joystick .right{grid-area:2/3}.joystick .down{grid-area:3/2}
+.explore{position:fixed;z-index:6;bottom:22px;left:50%;transform:translateX(-50%);border:1px solid #ffffff80;border-radius:30px;background:rgba(10,14,23,.7);backdrop-filter:blur(14px);color:#fff7e8;padding:11px 19px;font:500 10px "DM Sans";letter-spacing:.08em;cursor:pointer;box-shadow:0 6px 20px #0005}.explore span{margin-left:12px;color:var(--gold)}
+.info{position:fixed;z-index:6;right:23px;bottom:23px;width:39px;height:39px;border:1px solid #ffffff9c;border-radius:50%;background:rgba(10,14,23,.62);color:#fff;font:600 17px Georgia;cursor:pointer;backdrop-filter:blur(10px)}
+.panel{position:fixed;z-index:8;right:24px;top:50%;transform:translate(20px,-50%);width:min(340px,calc(100vw - 32px));padding:25px 25px 22px;border:1px solid #d7c39a80;background:rgba(15,19,29,.88);backdrop-filter:blur(20px);box-shadow:0 20px 65px #0008;border-radius:10px;opacity:0;pointer-events:none;transition:.35s}.panel.open{opacity:1;pointer-events:auto;transform:translate(0,-50%)}.panel .close{position:absolute;right:12px;top:9px;border:0;background:none;color:#fff;font-size:22px;cursor:pointer}.panel small{color:var(--gold);font-size:9px;letter-spacing:.2em}.panel h2{font:600 34px/1 "Cormorant Garamond",serif;margin:11px 20px 10px 0}.panel p{font-size:12px;line-height:1.7;color:#d7d2c8}.panel a{display:inline-block;margin-top:12px;padding:11px 16px;border:1px solid var(--gold2);border-radius:30px;background:linear-gradient(135deg,#e4cca0,#b99a66);color:#282219;text-decoration:none;font-size:10px;font-weight:700;letter-spacing:.08em}
+.help{position:fixed;z-index:8;left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,calc(100vw - 32px));padding:26px;border:1px solid var(--line);border-radius:12px;background:rgba(12,17,29,.94);backdrop-filter:blur(18px);box-shadow:0 20px 70px #0009;display:none}.help.open{display:block}.help h2{font:600 32px "Cormorant Garamond";margin:0 0 10px}.help p{font-size:12px;line-height:1.7;color:#ded7c9}.help button{float:right;border:1px solid var(--gold);background:transparent;color:#fff;padding:8px 14px;border-radius:20px;cursor:pointer}
+#loading{position:fixed;z-index:20;inset:0;display:grid;place-items:center;background:#080d19;color:#e8d4ae;transition:opacity .6s}#loading.hide{opacity:0;pointer-events:none}#loading div{text-align:center;font:600 32px "Cormorant Garamond";letter-spacing:.18em}#loading small{display:block;font:9px "DM Sans";letter-spacing:.28em;margin-top:9px}
+@media(max-width:700px){.top{padding:14px 13px;gap:10px}.brandmark{font-size:23px}.brandtag{font-size:7px}.selectors{max-width:68vw}.select-wrap{padding:8px 7px;gap:3px}.select-wrap .ico{font-size:14px}.select-wrap select{max-width:65px;font-size:9px}.joystick{width:72px;height:72px;left:12px;bottom:15px}.explore{bottom:15px;padding:10px 14px;font-size:9px}.info{right:13px;bottom:15px}.panel{right:10px;top:auto;bottom:76px;transform:translateY(15px);width:calc(100vw - 20px);padding:22px}.panel.open{transform:translateY(0)}.place-label{font-size:8px;padding:6px 8px}}
+@media(max-width:390px){.select-wrap{padding:7px 5px}.select-wrap .ico{display:none}.select-wrap select{max-width:59px}.brandmark{font-size:20px}}
+</style>
+</head>
+<body>
+<div id="world"></div>
+<div id="loading"><div>INSHADEN<small>FLOATING NEIGHBORHOOD</small></div></div>
+<header class="top">
+ <div class="brand"><div class="brandmark">⌂ INSHADEN</div><div class="brandtag">SMART WINDOW SOLUTIONS</div></div>
+ <div class="selectors">
+  <div class="select-wrap"><span class="ico" id="seasonIcon">☀️</span><select id="season" aria-label="Estación"><option value="summer">Verano</option><option value="spring">Primavera</option><option value="autumn">Otoño</option><option value="winter">Invierno</option></select></div>
+  <div class="select-wrap"><span class="ico" id="timeIcon">☼</span><select id="time" aria-label="Momento del día"><option value="day">Día</option><option value="sunset">Atardecer</option><option value="night">Noche</option></select></div>
+  <div class="select-wrap"><span class="ico" id="weatherIcon">☁</span><select id="weather" aria-label="Clima"><option value="clear">Despejado</option><option value="cloudy">Nublado</option><option value="rain">Lluvia</option><option value="snow">Nieve</option></select></div>
+ </div>
+</header>
+<div class="labels" id="labels"></div>
+<div class="joystick" aria-label="Controles de cámara"><button class="up" data-move="up" aria-label="Mover arriba">⌃</button><button class="left" data-move="left" aria-label="Mover izquierda">‹</button><span class="center"></span><button class="right" data-move="right" aria-label="Mover derecha">›</button><button class="down" data-move="down" aria-label="Mover abajo">⌄</button></div>
+<button class="explore" id="explore">♧ EXPLORA EL VECINDARIO <span>⌄</span></button>
+<button class="info" id="info" aria-label="Información">i</button>
+<aside class="panel" id="panel"><button class="close" id="close" aria-label="Cerrar">×</button><small id="panelTag">DESCUBRE INSHADEN</small><h2 id="panelTitle">Un vecindario por explorar</h2><p id="panelText">Selecciona una casa o edificio para descubrir su experiencia.</p><a id="panelLink" href="index.html">CONOCER MÁS ↗</a></aside>
+<div class="help" id="help"><button id="helpClose">Cerrar ✕</button><h2>Explora el vecindario</h2><p>Arrastra para girar la vista. Usa la rueda o el gesto de pellizcar para acercarte y alejarte. También puedes usar el control circular de la esquina inferior izquierda. Selecciona las etiquetas o los edificios para acercarte a cada experiencia de INSHADEN.</p></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from "three";
+import {OrbitControls} from "three/addons/controls/OrbitControls.js";
+const mount=document.getElementById("world"),scene=new THREE.Scene();
+scene.background=new THREE.Color("#0b1428");scene.fog=new THREE.FogExp2("#0b1428",.008);
+const camera=new THREE.PerspectiveCamera(39,innerWidth/innerHeight,.1,220);camera.position.set(24,22,29);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,1.65));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;mount.appendChild(renderer.domElement);
+const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,1.5,0);controls.enableDamping=true;controls.dampingFactor=.055;controls.minDistance=18;controls.maxDistance=53;controls.minPolarAngle=.22;controls.maxPolarAngle=1.22;controls.enablePan=true;controls.panSpeed=.48;
+const hemi=new THREE.HemisphereLight(0xdce9ff,0x55483a,1.8);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xffe1b1,3.1);sun.position.set(-17,27,15);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-28;sun.shadow.camera.right=28;sun.shadow.camera.top=28;sun.shadow.camera.bottom=-28;sun.shadow.bias=-.00025;scene.add(sun);
+const fill=new THREE.DirectionalLight(0xa9c8ff,.75);fill.position.set(16,12,-18);scene.add(fill);
+const mat=(c,r=.78,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const islandRoot=new THREE.Group();scene.add(islandRoot);
+function islandShape(){const s=new THREE.Shape();s.moveTo(-15,-4);s.bezierCurveTo(-16,-10,-10,-13,-4,-12);s.bezierCurveTo(2,-14,10,-12,14,-7);s.bezierCurveTo(17,-3,16,5,12,9);s.bezierCurveTo(8,13,0,13,-6,12);s.bezierCurveTo(-12,12,-17,5,-15,-4);return s}
+const shape=islandShape();
+const cliffGeo=new THREE.ExtrudeGeometry(shape,{depth:3.25,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:.42,bevelThickness:.35,curveSegments:16});
+cliffGeo.rotateX(-Math.PI/2);const cliff=new THREE.Mesh(cliffGeo,mat("#655348",.96));cliff.position.y=-1.1;cliff.castShadow=true;cliff.receiveShadow=true;islandRoot.add(cliff);
+const topGeo=new THREE.ShapeGeometry(shape,24);topGeo.rotateX(-Math.PI/2);const top=new THREE.Mesh(topGeo,mat("#789065",.98));top.position.y=2.18;top.receiveShadow=true;islandRoot.add(top);
+// rock strata and scattered outcrops around the underside
+for(let i=0;i<34;i++){const a=i/34*Math.PI*2;const rx=15.2+Math.sin(i*4.3)*.45,rz=11.7+Math.cos(i*3.1)*.4;const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.85+Math.random()*.8,0),mat(i%3===0?"#8b715b":"#59483f",1));rock.position.set(Math.cos(a)*rx,-.25-Math.random()*1.8,Math.sin(a)*rz);rock.scale.set(1.5,.8,1);rock.rotation.set(Math.random(),Math.random(),Math.random());rock.castShadow=true;islandRoot.add(rock)}
+// small rock ledges on the underside
+for(let i=0;i<12;i++){const r=new THREE.Mesh(new THREE.ConeGeometry(.9+Math.random()*.8,2+Math.random()*2,5),mat("#59483f",1));const a=i/12*Math.PI*2;r.position.set(Math.cos(a)*10,-2.7,Math.sin(a)*8);r.rotation.z=Math.PI;islandRoot.add(r)}
+// grassy edge and garden patches
+const grass=mat("#668257",1);const lawnPatches=[];
+function box(parent,x,y,z,w,h,d,material,cast=true){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);o.position.set(x,y,z);o.castShadow=cast;o.receiveShadow=true;parent.add(o);return o}
+function pathTube(points,radius,material,parent=islandRoot){const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(p[0],p[1],p[2])));const mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,Math.max(40,points.length*12),radius,8,false),material);mesh.receiveShadow=true;mesh.castShadow=true;parent.add(mesh);return mesh}
+const roadMat=mat("#42484a",.92),curbMat=mat("#c5bba7",.9),lineMat=mat("#e7d9b9",.85);
+const roadY=2.235;
+// central avenue loop and branching neighborhood roads
+pathTube([[-13,roadY,-1],[-10,roadY,-7],[-4,roadY,-9],[3,roadY,-8],[9,roadY,-5],[13,roadY,0],[11,roadY,6],[5,roadY,9],[-2,roadY,8],[-9,roadY,6],[-13,roadY,-1]],.64,roadMat);
+pathTube([[-10,roadY,2],[-7,roadY,4],[-3,roadY,5],[0,roadY,5],[5,roadY,4],[9,roadY,2]],.58,roadMat);
+pathTube([[-4,roadY,-9],[-3,roadY,-6],[-2,roadY,-3],[0,roadY,-1],[0,roadY,4]],.53,roadMat);
+pathTube([[3,roadY,-8],[5,roadY,-5],[7,roadY,-2],[8,roadY,2]],.52,roadMat);
+// roundabout
+const ring=new THREE.Mesh(new THREE.TorusGeometry(2.35,.52,10,72),roadMat);ring.rotation.x=Math.PI/2;ring.position.set(0,roadY,0);islandRoot.add(ring);
+const ringCurb=new THREE.Mesh(new THREE.TorusGeometry(2.93,.10,8,72),curbMat);ringCurb.rotation.x=Math.PI/2;ringCurb.position.set(0,roadY+.12,0);islandRoot.add(ringCurb);
+const fountainBase=new THREE.Mesh(new THREE.CylinderGeometry(1.15,1.25,.22,40),mat("#d1c6b0",.48));fountainBase.position.set(0,2.52,0);islandRoot.add(fountainBase);
+const fountainWater=new THREE.Mesh(new THREE.CylinderGeometry(.92,.92,.035,40),new THREE.MeshStandardMaterial({color:"#72b9c9",roughness:.16,metalness:.25}));fountainWater.position.set(0,2.66,0);islandRoot.add(fountainWater);
+const fountainJet=new THREE.Mesh(new THREE.CylinderGeometry(.08,.16,1.15,16),new THREE.MeshStandardMaterial({color:"#b7e7ef",transparent:true,opacity:.62,roughness:.1}));fountainJet.position.set(0,3.25,0);islandRoot.add(fountainJet);
+const fountainDrop=new THREE.Mesh(new THREE.SphereGeometry(.17,16,12),new THREE.MeshBasicMaterial({color:"#e6ffff"}));fountainDrop.position.set(0,3.86,0);islandRoot.add(fountainDrop);
+// garden beds and entry sign
+for(const [x,z,sx,sz] of [[-11,-8,2.5,1.3],[11,-8,2.6,1.3],[-12,7,2.5,1.5],[11,7,2.7,1.5],[0,10,3,1.1]]){const bed=box(islandRoot,x,2.24,z,sx,.08,sz,mat("#526c49"));lawnPatches.push(bed)}
+// waterfall on the front-left edge, animated translucent sheets
+const waterfallGroup=new THREE.Group();waterfallGroup.position.set(-12.4,1.95,7.8);islandRoot.add(waterfallGroup);
+const waterMat=new THREE.MeshPhysicalMaterial({color:"#78cfe0",transparent:true,opacity:.72,roughness:.13,metalness:.15,side:THREE.DoubleSide});
+for(let i=0;i<4;i++){const sheet=new THREE.Mesh(new THREE.PlaneGeometry(1.25+Math.random()*.45,4.2+Math.random()*1.5),waterMat.clone());sheet.position.set(i*.28,-2.5-i*.15,0);sheet.rotation.y=(Math.random()-.5)*.2;waterfallGroup.add(sheet)}
+const mist=new THREE.Mesh(new THREE.SphereGeometry(1.8,16,12),new THREE.MeshBasicMaterial({color:"#d9f5f5",transparent:true,opacity:.18}));mist.position.set(.55,-4.1,0);mist.scale.set(1.5,.4,1);waterfallGroup.add(mist);
+// buildings: detailed contemporary US suburban architecture
+const buildings=[];
+function roofGable(g,w,d,color){const roof=new THREE.Group();const rmat=mat(color,.82);const left=new THREE.Mesh(new THREE.BoxGeometry(w/2+.12,.16,d+.22),rmat);left.position.set(-w/4,.0,0);left.rotation.z=-.48;const right=new THREE.Mesh(new THREE.BoxGeometry(w/2+.12,.16,d+.22),rmat);right.position.set(w/4,.0,0);right.rotation.z=.48;roof.add(left,right);roof.position.y=2.35;g.add(roof)}
+function makeBuilding(id,title,x,z,type,wall,roof,desc,url,kind){const g=new THREE.Group();g.position.set(x,2.24,z);islandRoot.add(g);const w=type==="home"?4.15:5.1,d=type==="home"?3.65:4.2,h=type==="home"?1.95:2.5;
+const wallMat=mat(wall,.78),frame=mat("#dfd3bd",.5),glass=new THREE.MeshPhysicalMaterial({color:"#9fc5cf",roughness:.18,metalness:.12,transparent:true,opacity:.82});
+box(g,0,h/2,0,w,h,d,wallMat);if(type==="home"){roofGable(g,w,d,roof)}else{box(g,0,h+.12,0,w+.25,.22,d+.25,mat(roof,.72));box(g,0,h+.25,0,w*.76,.08,d*.72,mat("#373a3b",.5))}
+const front=d/2+.035;const floors=type==="home"?1:2;for(let f=0;f<floors;f++){const yy=.7+f*.98;for(let j=0;j<3;j++){const xx=(j-1)*w*.29;const ww=type==="home"?.75:.98;const win=box(g,xx,yy,front,ww,.7,.08,glass);box(g,xx,yy,front+.055,.055,.76,.045,frame,false);box(g,xx,yy,front+.06,ww+.05,.045,.045,frame,false)}}
+const door=box(g,-.05,.72,front+.07,.72,1.42,.12,mat("#493b31"));const canopy=box(g,0,h-.08,front+.34,1.65,.13,.65,mat("#d7c6a7"));const step=box(g,0,.08,front+.58,1.25,.14,.8,curbMat,false);
+if(type!=="home"){for(let i=0;i<3;i++){const col=box(g,(i-1)*.6,h+.42,-d*.22,.08,.07,.08,mat("#c6b184"));}}
+// foundation and small entry path
+box(g,0,.06,0,w+.3,.12,d+.3,mat("#a99b86"),false);
+const path=box(g,0,.08,front+1.25,1.25,.12,1.9,curbMat,false);
+const lawn=box(g,0,.035,0,w+2,.07,d+2,grass,false);lawn.position.y=-.01;
+g.userData={id,title,desc,url,kind};g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});buildings.push(g);return g}
+const home=makeBuilding("home","Casa 360°",-9,3,"home","#d8c9b2","#4d4b45","Entra en una vivienda estadounidense y descubre el recorrido residencial de 360 grados.","window-tour.html","tour");
+const store=makeBuilding("store","Smart Store",-3.2,-7,"commercial","#c9b99f","#494a49","Descubre la colección de cortinas, persianas y soluciones inteligentes para ventanas.","index.html#shades","store");
+const studio=makeBuilding("studio","Design Studio",6.6,-6.1,"commercial","#d6d0c3","#565c5c","Explora inspiración, estilos y soluciones de diseño para tus espacios.","index.html#guide","studio");
+const welcome=makeBuilding("welcome","Welcome Center",9,4.5,"commercial","#c7b59a","#474846","Conoce INSHADEN, sus soluciones y la experiencia de nuestro vecindario.","index.html","welcome");
+// glass shopfronts on commercial buildings
+for(const b of [store,studio,welcome]){const front=b.position.z>0?1:-1;const panel=new THREE.Mesh(new THREE.BoxGeometry(3.7,1.25,.045),new THREE.MeshPhysicalMaterial({color:"#b9d5d7",transparent:true,opacity:.62,roughness:.12,metalness:.12}));panel.position.set(b.position.x,3.22,b.position.z+front*2.16);islandRoot.add(panel)}
+// front gate sign
+const gate=new THREE.Group();gate.position.set(0,2.25,10.7);islandRoot.add(gate);box(gate,0,.72,0,3.7,1.25,.28,mat("#b7a17c"));box(gate,0,1.38,0,4.2,.14,.42,mat("#d6c39d"));
+const signCanvas=document.createElement("canvas");signCanvas.width=1024;signCanvas.height=256;const sc=signCanvas.getContext("2d");sc.fillStyle="#29271f";sc.font="600 104px Georgia";sc.textAlign="center";sc.fillText("INSHADEN",512,156);const signTex=new THREE.CanvasTexture(signCanvas);const signFace=new THREE.Mesh(new THREE.PlaneGeometry(3.3,.82),new THREE.MeshBasicMaterial({map:signTex,transparent:true}));signFace.position.set(0,.78,.151);gate.add(signFace);
+// trees, flower beds and street lamps
+const trees=[];const leafMaterials={summer:mat("#477449",.95),spring:mat("#86a96b",.95),autumn:mat("#b66e38",.95),winter:mat("#84918c",.95)};
+function tree(x,z,s=1,variant=0){const g=new THREE.Group();g.position.set(x,2.25,z);islandRoot.add(g);const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.12*s,.2*s,1.25*s,8),mat("#6d4c36"));trunk.position.y=.62*s;g.add(trunk);for(let i=0;i<3;i++){const crown=new THREE.Mesh(new THREE.IcosahedronGeometry((.72+i*.09)*s,1),leafMaterials.summer.clone());crown.position.set((i-1)*.25*s,(1.45+i*.36)*s,0);crown.scale.set(1,1.15,.95);crown.castShadow=true;g.add(crown)}g.userData={crowns:g.children.slice(1)};trees.push(g);return g}
+for(const p of [[-13,-10],[-14,-3],[-13,4],[-12,9],[-5,-11],[2,-11],[11,-10],[14,-3],[14,8],[5,10],[-5,10],[-8,-4],[8,1],[0,7]])tree(p[0],p[1],.72+(Math.abs(p[0])%3)*.08);
+const lamps=[];function lamp(x,z){const g=new THREE.Group();g.position.set(x,2.25,z);islandRoot.add(g);const pole=new THREE.Mesh(new THREE.CylinderGeometry(.045,.07,1.65,8),mat("#353638"));pole.position.y=.82;g.add(pole);const head=new THREE.Mesh(new THREE.SphereGeometry(.16,12,10),new THREE.MeshBasicMaterial({color:"#ffe3a5"}));head.position.y=1.68;g.add(head);const light=new THREE.PointLight("#ffcf88",0,5);light.position.y=1.58;g.add(light);lamps.push(light)}
+for(const p of [[-6,0],[6,0],[-2,9],[3,9],[-11,1],[11,1]])lamp(p[0],p[1]);
+// small parked vehicles
+const cars=[];function car(x,z,color,rot=0){const g=new THREE.Group();g.position.set(x,2.25,z);g.rotation.y=rot;islandRoot.add(g);box(g,0,.36,0,1.05,.42,1.9,mat(color,.48,.12));box(g,0,.67,-.12,.82,.34,.95,new THREE.MeshPhysicalMaterial({color:"#a6c1c9",roughness:.2,metalness:.1}));for(const xx of [-.53,.53])for(const zz of [-.62,.62]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.17,.17,.12,12),mat("#202326"));w.rotation.z=Math.PI/2;w.position.set(xx,.22,zz);g.add(w)}cars.push(g)}
+car(-6.5,5.5,"#6e777a",.4);car(3.6,5.4,"#9b7658",-1.1);car(8,-1,"#e0d7c7",.6);car(-1,-5.8,"#485b69",-.2);
+// birds in the air
+const birds=[];for(let i=0;i<7;i++){const g=new THREE.Group();const wing=mat("#292d32",1);const a=new THREE.Mesh(new THREE.BoxGeometry(.52,.035,.11),wing),b=a.clone();a.position.x=-.26;b.position.x=.26;a.rotation.z=.32;b.rotation.z=-.32;g.add(a,b);g.position.set(-8+i*2.2,8+(i%3)*.7,-2-(i%4)*2);scene.add(g);birds.push({g,origin:g.position.clone(),phase:i})}
+// cloud banks below and behind island
+const clouds=[];const cloudMat=new THREE.MeshStandardMaterial({color:"#d6e1ec",roughness:1,transparent:true,opacity:.78,depthWrite:false});
+for(let i=0;i<24;i++){const g=new THREE.Group();const a=i/24*Math.PI*2;g.position.set(Math.cos(a)*19,-3.7+Math.sin(i*2)*.5,Math.sin(a)*14);for(let j=0;j<4;j++){const puff=new THREE.Mesh(new THREE.SphereGeometry(1.35+Math.random()*.6,12,10),cloudMat);puff.position.set((j-1.5)*.8,Math.random()*.4,Math.sin(j*1.7)*.6);puff.scale.set(1.25,.62,1);g.add(puff)}scene.add(g);clouds.push({g,phase:i,baseX:g.position.x})}
+// space stars are present only at night
+const starCount=1300,starPos=new Float32Array(starCount*3);for(let i=0;i<starCount;i++){const v=new THREE.Vector3((Math.random()-.5)*180,(Math.random()-.5)*100-5,(Math.random()-.5)*150);starPos[i*3]=v.x;starPos[i*3+1]=v.y;starPos[i*3+2]=v.z}const starGeo=new THREE.BufferGeometry();starGeo.setAttribute("position",new THREE.BufferAttribute(starPos,3));const stars=new THREE.Points(starGeo,new THREE.PointsMaterial({color:"#e7edff",size:.16,transparent:true,opacity:0}));scene.add(stars);
+// sun and moon / planet; sun only daytime, celestial night objects only at night
+const sunOrb=new THREE.Mesh(new THREE.SphereGeometry(1.05,24,20),new THREE.MeshBasicMaterial({color:"#ffd58b"}));sunOrb.position.set(-21,14,-19);scene.add(sunOrb);
+const moonGroup=new THREE.Group();moonGroup.position.set(20,16,-24);scene.add(moonGroup);const moon=new THREE.Mesh(new THREE.SphereGeometry(1.6,32,24),new THREE.MeshStandardMaterial({color:"#e6e0d0",roughness:1,emissive:"#45485b",emissiveIntensity:.28}));moonGroup.add(moon);
+const satellite=new THREE.Group();scene.add(satellite);const body=new THREE.Mesh(new THREE.BoxGeometry(.55,.4,.7),mat("#b7c0ca",.35,.7));satellite.add(body);const panelMat=mat("#244c87",.4,.45);for(const side of [-1,1]){const p=new THREE.Mesh(new THREE.BoxGeometry(1.45,.045,.72),panelMat);p.position.x=side*1.12;satellite.add(p);for(let j=0;j<5;j++){const line=new THREE.Mesh(new THREE.BoxGeometry(.018,.052,.72),mat("#8bb8e8",.4,.4));line.position.x=side*1.12+(j-2)*.25;satellite.add(line)}}satellite.scale.set(.8,.8,.8);
+// weather particles and rain streaks
+const particleCount=900,particlePositions=new Float32Array(particleCount*3);for(let i=0;i<particleCount;i++){particlePositions[i*3]=(Math.random()-.5)*36;particlePositions[i*3+1]=Math.random()*22+2;particlePositions[i*3+2]=(Math.random()-.5)*30}const particleGeo=new THREE.BufferGeometry();particleGeo.setAttribute("position",new THREE.BufferAttribute(particlePositions,3));const snow=new THREE.Points(particleGeo,new THREE.PointsMaterial({color:"#f5fbff",size:.105,transparent:true,opacity:0}));islandRoot.add(snow);
+const rain=new THREE.Group();scene.add(rain);const rainMat=new THREE.LineBasicMaterial({color:"#d9e9f7",transparent:true,opacity:.45});for(let i=0;i<220;i++){const x=(Math.random()-.5)*38,z=(Math.random()-.5)*32,y=Math.random()*19;const geo=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x,y,z),new THREE.Vector3(x-.12,y-.62,z)]);rain.add(new THREE.Line(geo,rainMat))}
+const labelEls=new Map();const labelRoot=document.getElementById("labels");for(const b of buildings){const el=document.createElement("div");el.className="place-label";el.textContent=(b.userData.id==="home"?"⌂  ":"✦  ")+b.userData.title.toUpperCase();labelRoot.appendChild(el);labelEls.set(b,el)}
+function updateLabels(){for(const b of buildings){const p=b.position.clone().add(new THREE.Vector3(0,5.1,0));p.project(camera);const el=labelEls.get(b);const x=(p.x*.5+.5)*innerWidth,y=(-p.y*.5+.5)*innerHeight;el.style.left=x+"px";el.style.top=y+"px";el.style.opacity=p.z<1&&x>-80&&x<innerWidth+80&&y>-50&&y<innerHeight+50?"1":"0";el.classList.toggle("active",selected===b)}}
+let selected=null;const panel=document.getElementById("panel"),panelLink=document.getElementById("panelLink");
+function openBuilding(b){selected=b;controls.enabled=false;const target=b.position.clone().add(new THREE.Vector3(0,1.8,0));const direction=new THREE.Vector3(0,6,9);const destination=target.clone().add(direction);const startCam=camera.position.clone(),startTarget=controls.target.clone();const t0=performance.now();function move(now){const t=Math.min(1,(now-t0)/1000),e=t*t*(3-2*t);camera.position.lerpVectors(startCam,destination,e);controls.target.lerpVectors(startTarget,target,e);if(t<1)requestAnimationFrame(move);else{controls.enabled=true}}requestAnimationFrame(move);
+document.getElementById("panelTag").textContent=b.userData.kind==="store"?"DESCUBRE LOS PRODUCTOS":b.userData.kind==="tour"?"RECORRIDO RESIDENCIAL 360°":"EXPLORA INSHADEN";document.getElementById("panelTitle").textContent=b.userData.title;document.getElementById("panelText").textContent=b.userData.desc;panelLink.href=b.userData.url;panelLink.textContent=b.userData.kind==="tour"?"ENTRAR AL TOUR 360° ↗":b.userData.kind==="store"?"EXPLORAR PRODUCTOS ↗":"DESCUBRIR MÁS ↗";panel.classList.add("open")}
+function closePanel(){panel.classList.remove("open");selected=null;controls.enabled=true;const target=new THREE.Vector3(0,1.5,0),pos=new THREE.Vector3(24,22,29);const a=camera.position.clone(),b=controls.target.clone(),t0=performance.now();function move(now){const t=Math.min(1,(now-t0)/850),e=t*t*(3-2*t);camera.position.lerpVectors(a,pos,e);controls.target.lerpVectors(b,target,e);if(t<1)requestAnimationFrame(move)}requestAnimationFrame(move)}
+document.getElementById("close").addEventListener("click",closePanel);
+const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();renderer.domElement.addEventListener("pointerdown",e=>{if(e.button!==0)return;pointer.x=e.clientX/innerWidth*2-1;pointer.y=-(e.clientY/innerHeight)*2+1;raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObjects(buildings,true);if(hits.length){let o=hits[0].object;while(o&&!buildings.includes(o))o=o.parent;if(o)openBuilding(o)}});
+for(const [b,el] of labelEls){el.style.pointerEvents="auto";el.style.cursor="pointer";el.addEventListener("click",()=>openBuilding(b))}
+function setSeason(v){const colors={summer:"#668257",spring:"#83a66d",autumn:"#b47743",winter:"#9ca8a7"};for(const t of trees)for(const c of t.userData.crowns)c.material.color.set(colors[v]);top.material.color.set(v==="winter"?"#b6c0bd":v==="autumn"?"#928b68":v==="spring"?"#91a779":"#789065");document.getElementById("seasonIcon").textContent=({summer:"☀️",spring:"🌸",autumn:"🍂",winter:"❄️"})[v];if(v!=="winter"&&document.getElementById("weather").value==="snow")document.getElementById("weather").value="clear";snow.material.opacity=v==="winter"&&document.getElementById("weather").value==="snow"?.95:0}
+function setTime(v){const night=v==="night",sunset=v==="sunset";sunOrb.visible=!night;moonGroup.visible=night;stars.material.opacity=night?.95:0;satellite.visible=night;hemi.intensity=night?.35:1.8;sun.intensity=night?.22:sunset?1.45:3.1;fill.intensity=night?.28:.75;renderer.toneMappingExposure=night?.86:sunset?1.03:1.12;lamps.forEach(l=>l.intensity=night?1.7:sunset?.45:0);const bg=night?"#070c19":sunset?"#bd8970":"#0b1428";scene.background.set(bg);scene.fog.color.set(bg);document.getElementById("timeIcon").textContent=night?"☾":sunset?"🌇":"☼"}
+function setWeather(v){rain.visible=v==="rain";snow.material.opacity=v==="snow"?.95:0;document.getElementById("weatherIcon").textContent=({clear:"☀",cloudy:"☁",rain:"🌧",snow:"❄"})[v];if(v==="snow"&&document.getElementById("season").value!=="winter"){document.getElementById("season").value="winter";setSeason("winter")}if(v==="rain"){scene.fog.density=.014}else{scene.fog.density=.008}}
+document.getElementById("season").addEventListener("change",e=>setSeason(e.target.value));document.getElementById("time").addEventListener("change",e=>setTime(e.target.value));document.getElementById("weather").addEventListener("change",e=>setWeather(e.target.value));
+document.getElementById("info").addEventListener("click",()=>document.getElementById("help").classList.add("open"));document.getElementById("helpClose").addEventListener("click",()=>document.getElementById("help").classList.remove("open"));document.getElementById("explore").addEventListener("click",()=>{document.getElementById("help").classList.add("open")});
+document.querySelectorAll(".joystick button").forEach(btn=>btn.addEventListener("click",()=>{const d=btn.dataset.move;const step=1.4;if(d==="left")controls.target.x-=step;if(d==="right")controls.target.x+=step;if(d==="up")controls.target.z-=step;if(d==="down")controls.target.z+=step}));
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){closePanel();document.getElementById("help").classList.remove("open")}});
+setSeason("summer");setTime("day");setWeather("clear");
+const clock=new THREE.Clock();
+function animate(){requestAnimationFrame(animate);const t=clock.getElapsedTime();controls.update();fountainJet.scale.y=.85+Math.sin(t*3)*.12;fountainDrop.position.y=3.8+Math.sin(t*3)*.12;waterfallGroup.children.forEach((w,i)=>{if(w.isMesh&&w.geometry.type==="PlaneGeometry")w.position.y=-2.5-i*.15+Math.sin(t*2+i)*.08});mist.material.opacity=.12+Math.sin(t*1.7)*.04;
+trees.forEach((tr,i)=>{tr.rotation.z=Math.sin(t*.65+i)*.025});birds.forEach(b=>{b.g.position.x=b.origin.x+Math.sin(t*.22+b.phase)*1.3;b.g.position.y=b.origin.y+Math.sin(t*.8+b.phase)*.35;b.g.position.z=b.origin.z+Math.cos(t*.2+b.phase)*1.1});clouds.forEach(c=>{c.g.position.x=c.baseX+Math.sin(t*.06+c.phase)*.32});satellite.position.set(19*Math.cos(t*.07),15+Math.sin(t*.07)*2,-20+19*Math.sin(t*.07));satellite.rotation.z=Math.sin(t*.4)*.12;satellite.rotation.y=t*.18;const pos=snow.geometry.attributes.position;for(let i=0;i<particleCount;i++){let y=pos.getY(i)-.035;if(y<2.2)y=19+Math.random()*3;pos.setY(i,y);pos.setX(i,pos.getX(i)+Math.sin(t+i)*.002)}pos.needsUpdate=true;rain.children.forEach((r,i)=>{r.position.y-=.32;if(r.position.y<-2)r.position.y=15+(i%9)});updateLabels();renderer.render(scene,camera)}
+animate();setTimeout(()=>document.getElementById("loading").classList.add("hide"),900);
+addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.65))});
+</script>
+</body></html>
