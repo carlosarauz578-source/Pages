@@ -34,7 +34,9 @@ input[type=range]{flex:1;accent-color:var(--sun);min-width:80px}
 <div class="top"><h1>Smart Window Tour</h1><div class="hint">Drag to look around · scroll to zoom</div></div>
 <div class="dock">
  <div class="box"><p class="lab">Rooms in this home</p><div class="seg" id="rooms"></div></div>
- <div class="box ctl"><p class="lab" style="margin:0">Style in this room</p>
+ <div class="box ctl"><p class="lab" style="margin:0">Time of day</p>
+  <div class="seg" id="dayparts" aria-label="Time of day"></div>
+  <p class="lab" style="margin:2px 0 0">Style in this room</p>
   <div class="seg" id="types"></div>
   <div class="row"><button id="bClose">Close</button><input id="sl" type="range" min="0" max="100" value="0" aria-label="Open amount"><button id="bOpen">Open</button></div>
   <button id="auto" aria-pressed="false">Auto demo</button></div>
@@ -138,7 +140,24 @@ function winOld(x,y,w,h){cx.save();
   const panel=(px,pwid)=>{for(let k=0;k<pwid;k+=6){cx.fillStyle=(k/6)%2?'#cbbda6':'#d9cdb8';cx.fillRect(px+k,y-4,Math.min(6,pwid-k),h+10)}};
   panel(x-4,pw);panel(x+w+4-pw,pw)}
  cx.restore()}
-function draw(){if(!cur)return;cx.drawImage(imgs[cur.img],0,0,W,H);cur.wins.forEach(a=>win(...a));tex.needsUpdate=true}
+let daypart='afternoon';
+const DAYPARTS={
+ morning:{label:'Morning',overlay:'rgba(255,211,151,.13)',shade:'rgba(255,235,205,.07)'},
+ afternoon:{label:'Afternoon',overlay:'rgba(255,255,255,0)',shade:'rgba(255,255,255,0)'},
+ night:{label:'Night',overlay:'rgba(12,25,55,.56)',shade:'rgba(20,31,62,.18)'}
+};
+function paintDaypart(){
+ const d=DAYPARTS[daypart];if(!d)return;
+ if(daypart!=='afternoon'){cx.save();cx.globalCompositeOperation='source-over';cx.fillStyle=d.overlay;cx.fillRect(0,0,W,H);cx.restore();
+ cx.save();cx.globalCompositeOperation='multiply';cx.fillStyle=d.shade;cx.fillRect(0,0,W,H);cx.restore()}
+}
+function setDaypart(value){
+ daypart=DAYPARTS[value]?value:'afternoon';
+ [...$('dayparts').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.time===daypart));
+ draw();
+}
+['morning','afternoon','night'].forEach(k=>{const b=document.createElement('button');b.textContent=DAYPARTS[k].label;b.dataset.time=k;b.setAttribute('aria-pressed','false');b.onclick=()=>setDaypart(k);$('dayparts').appendChild(b)});
+function draw(){if(!cur)return;cx.drawImage(imgs[cur.img],0,0,W,H);paintDaypart();cur.wins.forEach(a=>win(...a));tex.needsUpdate=true}
 
 /* v2: ventanas recalibradas + sombreado de profundidad */
 const _win=win;
@@ -203,5 +222,5 @@ function loop(){requestAnimationFrame(loop);
  f.set(Math.cos(lat)*Math.cos(lon),Math.sin(lat),Math.cos(lat)*Math.sin(lon));cam.lookAt(f);R.render(scene,cam);
  hsEls.forEach(b=>{const p=b._v.clone().project(cam);const on=p.z<1&&b._v.clone().normalize().dot(f)>.2;b.style.display=on?'grid':'none';if(on)b.style.transform='translate('+((p.x+1)/2*innerWidth)+'px,'+((1-p.y)/2*innerHeight)+'px)'})}
 let n=0;const keys=Object.keys(IMG);
-const requestedHome=new URLSearchParams(location.search).get('home')==='B'?'B':'A';document.querySelector('.top h1').textContent=requestedHome==='B'?'Home B · 360° Tour':'Home A · 360° Tour';document.querySelector('.lab').textContent=requestedHome==='B'?'Rooms · Home B':'Rooms · Home A';keys.forEach(k=>{const i=new Image();i.onload=()=>{imgs[k]=i;if(++n===keys.length){load(requestedHome==='B'?'lb':'la');loop()}};i.src=IMG[k]});
+const requestedHome=new URLSearchParams(location.search).get('home')==='B'?'B':'A';const initialTime=new URLSearchParams(location.search).get('time');const timeMap={day:'morning',sunset:'afternoon',night:'night',morning:'morning',afternoon:'afternoon'};setDaypart(timeMap[initialTime]||'afternoon');document.querySelector('.top h1').textContent=requestedHome==='B'?'Home B · 360° Tour':'Home A · 360° Tour';document.querySelector('.lab').textContent=requestedHome==='B'?'Rooms · Home B':'Rooms · Home A';keys.forEach(k=>{const i=new Image();i.onload=()=>{imgs[k]=i;if(++n===keys.length){load(requestedHome==='B'?'lb':'la');loop()}};i.src=IMG[k]});
 </script></body></html>
