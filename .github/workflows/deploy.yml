@@ -43,36 +43,33 @@ jobs:
           import re
 
           html = Path("INSHADEN/index.html").read_text(encoding="utf-8")
-          for marker in ('id="heroFrame"', 'id="tourFrame"', 'id="tourBtn"'):
+          required_markers = ('id="world"', 'id="panelLink"', 'Floating Neighborhood')
+          for marker in required_markers:
               if marker not in html:
-                  raise SystemExit(f"The uploaded INSHADEN/index.html is missing: {marker}")
+                  raise SystemExit(f"The city-first INSHADEN homepage is missing: {marker}")
 
-          if not Path("_site/window-tour.html").is_file():
-              raise SystemExit("INSHADEN/window-tour.html is missing.")
-          if not Path("_site/window-tour").is_dir():
-              raise SystemExit("INSHADEN/window-tour assets folder is missing.")
+          required_pages = [
+              "smart-store.html", "design-studio.html", "welcome-center.html",
+              "smart-living.html", "room-tour.html", "inspiration-gallery.html",
+              "measuring-studio.html", "contact-office.html", "window-tour.html",
+          ]
+          for name in required_pages:
+              if not Path("INSHADEN", name).is_file():
+                  raise SystemExit(f"Missing independent destination: {name}")
+          for name in ("smart-store.html", "design-studio.html", "welcome-center.html",
+                       "smart-living.html", "room-tour.html", "inspiration-gallery.html",
+                       "measuring-studio.html", "contact-office.html"):
+              page = Path("INSHADEN", name).read_text(encoding="utf-8")
+              if 'href="index.html"' not in page:
+                  raise SystemExit(f"{name} is missing its return-to-neighborhood link.")
 
-          # Activate the independent 360° tour link in the newly uploaded design.
-          html, count = re.subn(
-              r"""var\s+TOUR_URL\s*=\s*["'][^"']*["']""",
-              'var TOUR_URL="window-tour.html"',
-              html,
-              count=1
-          )
-          if count != 1:
-              raise SystemExit("Could not activate the 360° Home Tour button.")
-
-          # Publish the exact uploaded design at the domain root and retain /INSHADEN/.
+          # Publish the floating neighborhood at both the domain root and /INSHADEN/.
           Path("_site/index.html").write_text(html, encoding="utf-8")
           Path("_site/INSHADEN/index.html").write_text(html, encoding="utf-8")
-
           deployed = Path("_site/index.html").read_text(encoding="utf-8")
-          if 'id="heroFrame"' not in deployed or 'id="tourFrame"' not in deployed:
-              raise SystemExit("The uploaded interactive design did not survive assembly.")
-          if 'var TOUR_URL="window-tour.html"' not in deployed:
-              raise SystemExit("The 360° Home Tour link is not active.")
-
-          print("Verified: latest uploaded INSHADEN design and independent 360° Home Tour link.")
+          if 'id="world"' not in deployed or 'id="panelLink"' not in deployed:
+              raise SystemExit("The floating neighborhood did not survive assembly.")
+          print("Verified: city-first INSHADEN homepage and independent destinations with return links.")
           PY
 
           printf 'inshaden.com\n' > _site/CNAME
