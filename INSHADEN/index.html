@@ -129,6 +129,49 @@ nav.open{display:grid;grid-template-columns:1fr 1fr}
 nav a,header.s nav a{display:flex!important;align-items:center;gap:8px;padding:9px 12px;font-size:13px;font-weight:500;border:1px solid var(--line)!important;border-radius:12px;background:var(--card);color:var(--ink);box-shadow:none}
 nav a.on,header.s nav a.on{background:var(--acc);border-color:var(--acc)!important;color:#fff}
 }
+
+/* INSHADEN premium navigation refresh */
+header nav a{
+  position:relative;isolation:isolate;overflow:hidden;
+  border:1px solid rgba(91,127,120,.28)!important;
+  border-radius:999px!important;
+  background:rgba(255,253,249,.78)!important;
+  color:var(--ink)!important;
+  box-shadow:0 3px 12px rgba(35,32,27,.08),inset 0 1px 0 rgba(255,255,255,.9)!important;
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  transition:transform .28s cubic-bezier(.2,.8,.2,1),box-shadow .28s,border-color .28s,background .28s!important;
+}
+header nav a::after{
+  content:"";position:absolute;z-index:-1;inset:-2px auto -2px -65%;width:42%;
+  transform:skewX(-22deg);
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.78),transparent);
+  transition:left .65s cubic-bezier(.2,.8,.2,1);pointer-events:none;
+}
+header nav a:hover,header nav a:focus-visible{
+  transform:translateY(-3px) scale(1.025);
+  border-color:rgba(91,127,120,.72)!important;
+  background:linear-gradient(135deg,#fff 0%,#edf5f1 100%)!important;
+  color:#315e55!important;
+  box-shadow:0 9px 22px rgba(44,91,80,.17),0 0 0 3px rgba(91,127,120,.09)!important;
+}
+header nav a:hover::after,header nav a:focus-visible::after{left:130%}
+header nav a.on,header.s nav a.on{
+  color:#fff!important;
+  background:linear-gradient(135deg,#426e65 0%,#71988c 100%)!important;
+  border-color:rgba(255,255,255,.42)!important;
+  box-shadow:0 5px 17px rgba(52,96,85,.3),inset 0 1px 0 rgba(255,255,255,.25)!important;
+}
+header nav a.on::before{filter:drop-shadow(0 0 4px rgba(255,255,255,.6))}
+@media(max-width:1180px){
+  header nav{gap:9px!important;padding:16px 5vw 20px!important}
+  header nav a{width:100%;min-height:44px;padding:11px 16px!important;border-radius:14px!important;font-size:14px!important}
+  header nav a:hover,header nav a:focus-visible{transform:translateX(4px)}
+}
+@media(prefers-reduced-motion:reduce){
+  header nav a,header nav a::after{transition:none!important}
+  header nav a:hover,header nav a:focus-visible{transform:none}
+}
+
 </style></head><body>
 <header id="hd">
 <a class="brand-link" href="#home" aria-label="INSHADEN home"><img class="brand-logo" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1NjAgMTEyIiByb2xlPSJpbWciIGFyaWEtbGFiZWxsZWRieT0idGl0bGUgZGVzYyI+Cjx0aXRsZSBpZD0idGl0bGUiPklOU0hBREVOPC90aXRsZT48ZGVzYyBpZD0iZGVzYyI+SU5TSEFERU4g4oCUIEluc2lkZSBTaGFkZSBIYXZlbjwvZGVzYz4KPGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSJjdXJyZW50Q29sb3IiIHN0cm9rZS13aWR0aD0iMy4yIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPgo8cGF0aCBkPSJNMTggMThoNjZ2NzZIMTh6Ii8+PHBhdGggZD0iTTI4IDI4aDQ2djU2SDI4eiIvPjxwYXRoIGQ9Ik01MSAyOHY1Nk0yOCA1Nmg0NiIvPjxwYXRoIGQ9Ik0xMiAxMmg3OE0xMiAxMDBoNzgiIG9wYWNpdHk9Ii41NSIvPgo8L2c+PHRleHQgeD0iMTEyIiB5PSI1NyIgZmlsbD0iY3VycmVudENvbG9yIiBmb250LWZhbWlseT0iR2VvcmdpYSxzZXJpZiIgZm9udC1zaXplPSI0NyIgZm9udC13ZWlnaHQ9IjYwMCIgbGV0dGVyLXNwYWNpbmc9IjgiPklOU0hBREVOPC90ZXh0Pjx0ZXh0IHg9IjExNSIgeT0iODQiIGZpbGw9ImN1cnJlbnRDb2xvciIgZm9udC1mYW1pbHk9IkFyaWFsLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIiIGxldHRlci1zcGFjaW5nPSI0LjIiPklOU0lERSBTSEFERSBIQVZFTjwvdGV4dD4KPC9zdmc+Cg==" alt="INSHADEN — Inside Shade Haven"></a>
