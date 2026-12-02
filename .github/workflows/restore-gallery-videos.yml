@@ -1,0 +1,68 @@
+name: Restore original gallery videos
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/restore-gallery-videos.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Restore embedded original videos to gallery
+        run: |
+          python - <<'PY'
+          import re, zipfile, pathlib, base64, sys
+          root = pathlib.Path(".")
+          archive = root / "INSHADEN" / "inshaden-site.zip"
+          gallery = root / "INSHADEN" / "inspiration-gallery.html"
+          if not archive.is_file() or not gallery.is_file():
+              raise SystemExit("Required ZIP or gallery HTML is missing")
+          with zipfile.ZipFile(archive) as z:
+              candidates = [n for n in z.namelist() if n.lower().endswith("index.html")]
+              if not candidates:
+                  raise SystemExit("index.html not found inside source ZIP")
+              source = z.read(candidates[0]).decode("utf-8")
+          match = re.search(r'const MV=(\{.*?\});\s*const vidCard', source, re.S)
+          if not match:
+              raise SystemExit("Original embedded video map not found")
+          mv = match.group(1)
+          names = ("voice", "woven", "sky", "dark")
+          for name in names:
+              item = re.search(r'\b' + name + r':"data:video/mp4;base64,([A-Za-z0-9+/=]+)"', mv)
+              if not item:
+                  raise SystemExit("Missing original video: " + name)
+              raw = base64.b64decode(item.group(1), validate=True)
+              if not raw.startswith(b"\\x00\\x00\\x00") or b"ftyp" not in raw[:16]:
+                  raise SystemExit("Invalid MP4 payload: " + name)
+          page = gallery.read_text(encoding="utf-8")
+          start = page.find("const MV={};")
+          end = page.find('$("#shp").innerHTML=', start)
+          if start < 0 or end < 0:
+              raise SystemExit("Expected gallery insertion point not found; no files changed")
+          replacement = (
+              "const MV=" + mv + ";\n"
+              'const vidCard=d=>\x60<figure class="vid"><video src="\x24{MV[d[0]]}" '
+              'autoplay muted loop playsinline preload="metadata" '
+              'aria-label="\x24{d[1]}"></video><figcaption><b>\x24{d[1]}</b>'
+              '<span>\x24{d[2]}</span></figcaption></figure>\x60;\n'
+              '$("#vids").innerHTML=[["voice","Smart control, your way","Remote and voice-assistant control, as shown in a supplier demo."],["woven","Woven & Roman shades","Natural textures, fabric samples and remote control."]].map(vidCard).join("");\n'
+              '$("#vids2").innerHTML=[["sky","Skylight shades","A shade that follows the slope of a roof window."],["dark","Blackout in action","A room going dark as the shade closes."]].map(vidCard).join("");\n'
+          )
+          page = page[:start] + replacement + page[end:]
+          gallery.write_text(page, encoding="utf-8")
+          print("Restored 4 original autoplay MP4 clips; gallery size:", len(page))
+          PY
+      - name: Commit gallery repair
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add INSHADEN/inspiration-gallery.html
+          git diff --cached --quiet && exit 0
+          git commit -m "Restore original autoplay videos in inspiration gallery"
+          git push
