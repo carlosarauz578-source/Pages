@@ -38,7 +38,7 @@ jobs:
               if not item:
                   raise SystemExit("Missing original video: " + name)
               raw = base64.b64decode(item.group(1), validate=True)
-              if not raw.startswith(b"\\x00\\x00\\x00") or b"ftyp" not in raw[:16]:
+              if b"ftyp" not in raw[:16]:
                   raise SystemExit("Invalid MP4 payload: " + name)
           page = gallery.read_text(encoding="utf-8")
           start = page.find("const MV={};")
