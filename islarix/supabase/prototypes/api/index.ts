@@ -38,6 +38,11 @@ const text = (v: unknown, max: number, min = 1) => {
   need(typeof v === "string" && v.trim().length >= min && v.trim().length <= max, "Texto no válido");
   return (v as string).trim();
 };
+const id = (v: unknown) => {
+  const n = Number(v);
+  need(Number.isSafeInteger(n) && n > 0, "Identificador no válido");
+  return n;
+};
 const sha = (v: string) => createHash("sha256").update(v).digest("hex");
 const passwordHash = (password: string, salt: string) => scryptSync(password, salt, 64).toString("hex");
 const SPEC: Record<string, string[]> = {
@@ -198,12 +203,12 @@ async function handle(req: Request): Promise<Response> {
       missions: missionRows, requests: requests ?? [], history: history ?? [] });
   }
   if (key === "POST /join") {
-    await rpc("islaryx_join", { p_user: uid, p_clan: Number(b.clan) });
+    await rpc("islaryx_join", { p_user: uid, p_clan: id(b.clan) });
     return json(200, { ok: true });
   }
   if (key === "POST /invite") {
     const m = await member(uid, "commander");
-    const target = Number(b.user);
+    const target = id(b.user);
     need(Number.isSafeInteger(target) && target > 0, "Usuario no válido");
     const exists = await result(db.from("users").select("id").eq("id", target).maybeSingle());
     need(exists, "Usuario inexistente", 404);
@@ -212,16 +217,16 @@ async function handle(req: Request): Promise<Response> {
     return json(200, { ok: true });
   }
   if (key === "POST /accept-invite") {
-    await rpc("islaryx_accept_request", { p_actor: uid, p_target: uid, p_clan: Number(b.clan), p_kind: "invite" });
+    await rpc("islaryx_accept_request", { p_actor: uid, p_target: uid, p_clan: id(b.clan), p_kind: "invite" });
     return json(200, { ok: true });
   }
   if (key === "POST /accept-request") {
     const m = await member(uid, "commander");
-    await rpc("islaryx_accept_request", { p_actor: uid, p_target: Number(b.user), p_clan: m.clan, p_kind: "join" });
+    await rpc("islaryx_accept_request", { p_actor: uid, p_target: id(b.user), p_clan: m.clan, p_kind: "join" });
     return json(200, { ok: true });
   }
   if (key === "POST /expel") {
-    await rpc("islaryx_expel", { p_actor: uid, p_target: Number(b.user) });
+    await rpc("islaryx_expel", { p_actor: uid, p_target: id(b.user) });
     return json(200, { ok: true });
   }
   if (key === "POST /leave") {
@@ -229,7 +234,7 @@ async function handle(req: Request): Promise<Response> {
     return json(200, { ok: true });
   }
   if (key === "POST /role") {
-    await rpc("islaryx_set_role", { p_actor: uid, p_target: Number(b.user), p_role: b.role });
+    await rpc("islaryx_set_role", { p_actor: uid, p_target: id(b.user), p_role: b.role });
     return json(200, { ok: true });
   }
 
@@ -254,7 +259,7 @@ async function handle(req: Request): Promise<Response> {
   if (key === "POST /review") {
     need(user.reviewer, "Sin permiso", 403);
     need(typeof b.approve === "boolean", "Decisión no válida");
-    await rpc("islaryx_review", { p_reviewer: uid, p_evidence: Number(b.id), p_approve: b.approve });
+    await rpc("islaryx_review", { p_reviewer: uid, p_evidence: id(b.id), p_approve: b.approve });
     return json(200, { ok: true });
   }
   if (key === "POST /missions") {
@@ -278,31 +283,14 @@ async function handle(req: Request): Promise<Response> {
     return json(200, { ok: true });
   }
   if (key === "GET /rankings") {
-    const byClans = url.searchParams.get("by") === "clans";
-    let query = db.from("evidence").select("xp,user,clan,specialty,season").eq("status", "approved");
-    const specialty = url.searchParams.get("specialty"), period = url.searchParams.get("season"), side = url.searchParams.get("side");
-    if (specialty) query = query.eq("specialty", specialty);
-    if (period) query = query.eq("season", period);
-    const rows = await result(query);
-    let selected = rows ?? [];
-    if (side) {
-      const clans = await result(db.from("clans").select("id").eq("side", side));
-      const allowed = new Set((clans ?? []).map((c: any) => Number(c.id)));
-      selected = selected.filter((e: any) => allowed.has(Number(e.clan)));
-    }
-    const totals = new Map<number, number>();
-    for (const e of selected) {
-      const id = Number(byClans ? e.clan : e.user);
-      totals.set(id, (totals.get(id) ?? 0) + Number(e.xp));
-    }
-    const ids = [...totals.keys()];
-    if (!ids.length) return json(200, []);
-    const table = byClans ? "clans" : "users";
-    const entities = await result(db.from(table).select("id,name").in("id", ids));
-    const names = new Map((entities ?? []).map((e: any) => [Number(e.id), e.name]));
-    const ranking = [...totals.entries()].map(([id, xp]) => ({ name: names.get(id), xp }))
-      .sort((a, b) => b.xp - a.xp).slice(0, 100);
-    return json(200, ranking);
+    const by = url.searchParams.get("by") === "clans" ? "clans" : "users";
+    const rows = await rpc("islaryx_rankings", {
+      p_by: by,
+      p_side: url.searchParams.get("side"),
+      p_specialty: url.searchParams.get("specialty"),
+      p_season: url.searchParams.get("season"),
+    });
+    return json(200, rows ?? []);
   }
 
   throw new ApiError(404, "No existe");
