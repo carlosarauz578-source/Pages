@@ -40,7 +40,7 @@ jobs:
           # INSHADEN remains the main website at the Pages root.
           rsync -a --exclude='*.zip' INSHADEN/ _site/
           # Publish each additional project under its own folder/URL.
-          for project in Blockchain_NODE CiberStelar CodeLingua Hardening Nutri ORBITAL_SECURITY asteroid-firewall cyberlearn-ai islarix; do
+          for project in Blockchain_NODE CiberStelar CodeLingua Hardening Nutri ORBITAL_SECURITY ISLARYX asteroid-firewall cyberlearn-ai islarix; do
             if [ -d "$project" ]; then
               mkdir -p "_site/$project"
               rsync -a --exclude='*.zip' "$project/" "_site/$project/"
@@ -49,7 +49,7 @@ jobs:
           test -f _site/index.html
           # Do not publish the repository-level custom-domain CNAME.
           rm -f _site/CNAME
-          echo "Verified: INSHADEN is at the root; additional projects are preserved in subfolders."
+          echo "Verified: INSHADEN is at the root; each additional project is published in its own subfolder."
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v4
