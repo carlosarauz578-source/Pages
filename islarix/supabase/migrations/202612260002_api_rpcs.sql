@@ -32,20 +32,6 @@ begin
 end;
 $$;
 
-create or replace function public.islaryx_login_failure(p_key text)
-returns void
-language plpgsql
-security invoker
-set search_path = public
-as $
-declare v_now bigint := floor(extract(epoch from clock_timestamp()) * 1000);
-begin
-  perform pg_advisory_xact_lock(hashtextextended(p_key, 0));
-  delete from public.login_attempts where attempted_at <= v_now - 900000;
-  insert into public.login_attempts(attempt_key, attempted_at) values (p_key, v_now);
-end;
-$;
-
 create or replace function public.islaryx_login_success(p_key text)
 returns void
 language sql
@@ -195,7 +181,7 @@ returns table(name text, xp bigint)
 language sql
 security invoker
 set search_path = public
-as $
+as $rank$
   select case when p_by='clans' then c.name else u.name end::text as name,
          sum(e.xp)::bigint as xp
   from public.evidence e
@@ -209,7 +195,7 @@ as $
            case when p_by='clans' then c.name else u.name end
   order by sum(e.xp) desc
   limit 100;
-$;
+$rank$;
 
 revoke all on function public.islaryx_rankings(text,text,text,text) from public, anon, authenticated;
 revoke all on function public.islaryx_login_allowed(text) from public, anon, authenticated;
