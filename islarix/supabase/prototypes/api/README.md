@@ -1,43 +1,56 @@
 # ISLARYX Supabase Edge API — prototype status
 
-**Status: isolated prototype only. Not deployed. Not connected to GitHub Pages.**
+**Status: complete route port prototype, not deployed and not connected to GitHub Pages.**
 
-Entry point: `prototypes/api/index.ts`
+Entry point: `prototypes/api/index.ts`  
+Transactional migration: `migrations/202612260002_api_rpcs.sql`
 
-## Implemented in this first slice
+## HTTP route coverage
 
-- `POST /register`
-- `POST /login`
-- `POST /logout`
-- `GET /me`
-- `POST /profile`
+The prototype now contains all 21 routes from the existing Node API:
 
-It uses the Supabase server client with the service-role key read only from Edge Function environment secrets. Session tokens are random bearer tokens; only their SHA-256 hashes are stored in `public.sessions`. Password hashing retains the existing scrypt parameters (64-byte output and per-user random salt).
+- Authentication/profile: `POST /register`, `POST /login`, `POST /logout`, `GET /me`, `POST /profile`
+- Clans/membership: `POST /clans`, `GET /clan`, `POST /join`, `POST /invite`, `POST /accept-invite`, `POST /accept-request`, `POST /expel`, `POST /leave`, `POST /role`
+- Evidence/review: `POST /evidence`, `GET /review`, `POST /review`
+- Missions/messages/rankings: `POST /missions`, `GET /messages`, `POST /messages`, `GET /rankings`
 
-## Not implemented yet
+The route inventory is not the same as verified parity. The existing SQLite test suite has not yet been run against this Edge implementation.
 
-The following existing API routes remain out of scope for this slice and must be ported and regression-tested before any frontend cutover:
+## Database operations
 
-- `POST /clans`, `GET /clan`
-- `POST /join`, `POST /invite`, `POST /accept-invite`, `POST /accept-request`
-- `POST /expel`, `POST /leave`, `POST /role`
-- `POST /evidence`, `GET /review`, `POST /review`
-- `POST /missions`
-- `GET /messages`, `POST /messages`
-- `GET /rankings`
+Migration `202612260002_api_rpcs.sql` adds non-destructive PostgreSQL functions for operations that must be atomic:
 
-Compound operations must be implemented as PostgreSQL transactions/RPCs, not a sequence of independent client calls.
+- Create clan + leader membership + event.
+- Accept an invitation or join request + membership + event.
+- Expel/leave + event.
+- Change role/transfer leadership + event.
+- Review evidence + XP/season/reviewer timestamps + event.
+- Aggregate rankings in PostgreSQL.
+- Reserve and clear login-attempt windows under an advisory transaction lock.
 
-## Deployment blockers
+The login-attempt table has RLS enabled and no browser-role privileges. RPC execution is revoked from `PUBLIC`, `anon`, and `authenticated`, then granted to `service_role`.
 
-1. Add parity tests for every implemented route and preserve the existing Node test suite.
-2. Implement durable, distributed login rate limiting before production use. The current prototype does not yet provide the original in-memory rate-limit behavior.
-3. Benchmark scrypt CPU time in the actual Supabase Edge runtime. Do not weaken password hashing to satisfy a runtime limit.
-4. Add explicit production CORS origin configuration and test preflight behavior.
-5. Add the remaining routes, authorization checks, concurrency tests, and transaction-failure tests.
-6. Verify all Supabase secrets are configured only in the Supabase project. Never commit them or expose the service-role key to the browser.
-7. Confirm Free-plan deployment limits in the Dashboard. Do not add billing, a card, or a paid plan.
+## Security and compatibility constraints
+
+- The Supabase service-role key is read only from Edge Function environment secrets. Never place it in the repository, frontend, or client-side configuration.
+- Bearer tokens are random; only SHA-256 token hashes are stored in `public.sessions`.
+- Password hashing retains the existing scrypt parameters (64-byte output and per-user random salt). **Benchmark this on the real Edge runtime before deployment; do not weaken the hash to fit the CPU limit.**
+- Login throttling uses a database-backed 15-minute window, with a transaction lock to serialize attempts for a key.
+- Compound writes use SQL functions so partial updates are not exposed across separate HTTP calls.
+- CORS defaults to `null`; set the exact production origin in the Edge secret/config before use. Do not use a wildcard for credentialed application traffic.
+- IDs are accepted only as positive safe JavaScript integers. If the project ever approaches the safe-integer range, change the API representation to decimal strings before then.
+
+## Required verification before deployment
+
+1. Apply migration `202612260002_api_rpcs.sql` in the Supabase SQL Editor only after reviewing it and confirming the nine-table base migration is present.
+2. Validate the SQL migration in a staging project/database and test every RPC, including rollback behavior when a step fails.
+3. Add automated route parity tests for all 21 endpoints using disposable test accounts/data. Cover permissions, invalid inputs, duplicate evidence, reviewer conflicts, expired sessions, and login throttling.
+4. Test concurrent registration, join/accept, role changes, evidence review, and login attempts.
+5. Fix any differences in HTTP status codes, error messages, ordering, and returned JSON shapes.
+6. Benchmark scrypt registration/login CPU time in Supabase Edge. If it exceeds the Free CPU budget, stop and reassess architecture; do not reduce password security.
+7. Verify exact CORS behavior, request-size limits, rate limits, and Free-plan billing controls.
+8. Verify backup/export and restore procedures.
 
 ## Safety boundary
 
-Do not move this file into the deployable `functions/api` directory, deploy it, change `islarix/index.html`, change DNS, or merge this branch until the full acceptance checklist passes. The original SQLite server and its tests remain untouched.
+This is still an isolated prototype. Do not move it to a deployable `functions/api` directory, deploy it, configure secrets, change `islarix/index.html`, alter DNS, or merge the branch until all verification items pass. The original `server-source/server.mjs` and its tests remain untouched. No Supabase migration has been run by this commit.
