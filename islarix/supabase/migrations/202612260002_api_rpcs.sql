@@ -79,11 +79,18 @@ set search_path = public
 as $$
 declare v_actor_role text;
 begin
-  select role into v_actor_role from public.members where "user"=p_actor and clan=p_clan;
-  if v_actor_role is null or v_actor_role not in ('commander','leader') then raise exception 'Sin permiso' using errcode='P0001'; end if;
-  if not exists(select 1 from public.requests where "user"=p_target and clan=p_clan and kind=p_kind) then
-    if p_kind='invite' then raise exception 'No hay invitación' using errcode='P0001';
-    else raise exception 'No hay solicitud' using errcode='P0001'; end if;
+  if p_kind not in ('join','invite') then raise exception 'Solicitud no válida' using errcode='P0001'; end if;
+  if p_kind='invite' then
+    if p_actor <> p_target then raise exception 'Sin permiso' using errcode='P0001'; end if;
+    if not exists(select 1 from public.requests where "user"=p_target and clan=p_clan and kind='invite') then
+      raise exception 'No hay invitación' using errcode='P0001';
+    end if;
+  else
+    select role into v_actor_role from public.members where "user"=p_actor and clan=p_clan;
+    if v_actor_role is null or v_actor_role not in ('commander','leader') then raise exception 'Sin permiso' using errcode='P0001'; end if;
+    if not exists(select 1 from public.requests where "user"=p_target and clan=p_clan and kind='join') then
+      raise exception 'No hay solicitud' using errcode='P0001';
+    end if;
   end if;
   if exists(select 1 from public.members where "user"=p_target) then raise exception 'Ya pertenece a un clan' using errcode='P0001'; end if;
   insert into public.members("user",clan,role) values(p_target,p_clan,'member');
