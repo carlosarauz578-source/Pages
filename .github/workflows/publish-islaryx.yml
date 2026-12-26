@@ -17,21 +17,39 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-      - name: Extract the static website
+      - name: Extract the complete project package
         run: |
-          mkdir -p islarix
-          unzip -p islarix/islaryx-github.zip docs/index.html > islarix/index.html
+          test -s islarix/islaryx-github.zip
+          rm -rf /tmp/islaryx-package
+          mkdir -p /tmp/islaryx-package
+          unzip -q islarix/islaryx-github.zip 'docs/*' 'server/*' 'README.md' -d /tmp/islaryx-package
+          test -s /tmp/islaryx-package/docs/index.html
+
+          # Replace generated site files but keep the original ZIP in the repository.
+          find islarix -mindepth 1 -maxdepth 1 ! -name 'islaryx-github.zip' -exec rm -rf {} +
+
+          # Publish every file from docs/ at the site root, preserving subdirectories.
+          cp -a /tmp/islaryx-package/docs/. islarix/
+
+          # Keep the backend source with the published project.
+          # GitHub Pages cannot execute Node.js; this folder is source/reference only.
+          if [ -d /tmp/islaryx-package/server ]; then
+            cp -a /tmp/islaryx-package/server islarix/server-source
+          fi
+          if [ -f /tmp/islaryx-package/README.md ]; then
+            cp /tmp/islaryx-package/README.md islarix/PROJECT-README.md
+          fi
+
           test -s islarix/index.html
-          rm -f islarix/islaryx-inhabitants.html
           rm -rf ISLARYX
       - name: Commit published website
         run: |
           git add -A islarix ISLARYX
           if git diff --cached --quiet; then
-            echo "ISLARYX path is now served from /islarix/."
+            echo "Complete ISLARYX package is already published at /islarix/."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Publish ISLARYX website"
+          git commit -m "Publish complete ISLARYX package"
           git push
