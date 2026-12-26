@@ -185,6 +185,33 @@ begin
 end;
 $$;
 
+create or replace function public.islaryx_rankings(
+  p_by text default 'users',
+  p_side text default null,
+  p_specialty text default null,
+  p_season text default null
+)
+returns table(name text, xp bigint)
+language sql
+security invoker
+set search_path = public
+as $
+  select case when p_by='clans' then c.name else u.name end::text as name,
+         sum(e.xp)::bigint as xp
+  from public.evidence e
+  join public.clans c on c.id=e.clan
+  join public.users u on u.id=e."user"
+  where e.status='approved'
+    and (p_side is null or c.side=p_side)
+    and (p_specialty is null or e.specialty=p_specialty)
+    and (p_season is null or e.season=p_season)
+  group by case when p_by='clans' then c.id else u.id end,
+           case when p_by='clans' then c.name else u.name end
+  order by sum(e.xp) desc
+  limit 100;
+$;
+
+revoke all on function public.islaryx_rankings(text,text,text,text) from public, anon, authenticated;
 revoke all on function public.islaryx_login_allowed(text) from public, anon, authenticated;
 revoke all on function public.islaryx_login_success(text) from public, anon, authenticated;
 revoke all on function public.islaryx_create_clan(bigint,text,text) from public, anon, authenticated;
@@ -195,6 +222,7 @@ revoke all on function public.islaryx_leave(bigint) from public, anon, authentic
 revoke all on function public.islaryx_set_role(bigint,bigint,text) from public, anon, authenticated;
 revoke all on function public.islaryx_review(bigint,bigint,boolean) from public, anon, authenticated;
 
+grant execute on function public.islaryx_rankings(text,text,text,text) to service_role;
 grant execute on function public.islaryx_login_allowed(text) to service_role;
 grant execute on function public.islaryx_login_success(text) to service_role;
 grant execute on function public.islaryx_create_clan(bigint,text,text) to service_role;
