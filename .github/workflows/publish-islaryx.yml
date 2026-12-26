@@ -25,14 +25,10 @@ jobs:
           unzip -q islarix/islaryx-github.zip 'docs/*' 'server/*' 'README.md' -d /tmp/islaryx-package
           test -s /tmp/islaryx-package/docs/index.html
 
-          # Replace generated site files but keep the original ZIP in the repository.
           find islarix -mindepth 1 -maxdepth 1 ! -name 'islaryx-github.zip' -exec rm -rf {} +
-
-          # Publish every file from docs/ at the site root, preserving subdirectories.
           cp -a /tmp/islaryx-package/docs/. islarix/
 
-          # Keep the backend source with the published project.
-          # GitHub Pages cannot execute Node.js; this folder is source/reference only.
+          # Preserve backend source; GitHub Pages cannot execute Node.js.
           if [ -d /tmp/islaryx-package/server ]; then
             cp -a /tmp/islaryx-package/server islarix/server-source
           fi
@@ -44,7 +40,8 @@ jobs:
           rm -rf ISLARYX
       - name: Commit published website
         run: |
-          git add -A islarix ISLARYX
+          git add -A islarix
+          if [ -d ISLARYX ]; then git add -A ISLARYX; fi
           if git diff --cached --quiet; then
             echo "Complete ISLARYX package is already published at /islarix/."
             exit 0
