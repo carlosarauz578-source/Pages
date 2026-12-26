@@ -39,9 +39,9 @@ const json = (status: number, data: unknown) =>
 class ApiError extends Error {
   constructor(public status: number, message: string) { super(message); }
 }
-const need = (condition: unknown, message: string, status = 400): asserts condition => {
+function need(condition: unknown, message: string, status = 400): asserts condition {
   if (!condition) throw new ApiError(status, message);
-};
+}
 const text = (value: unknown, max: number, min = 1): string => {
   need(typeof value === "string" && value.trim().length >= min && value.trim().length <= max,
     "Texto no válido");
