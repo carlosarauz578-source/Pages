@@ -8,6 +8,7 @@
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
+import { Buffer } from "node:buffer";
 
 const supabaseUrl = Deno.env.get("SUPABASE_URL");
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -120,8 +121,14 @@ async function handle(req: Request): Promise<Response> {
   if (key === "POST /register") {
     const name = text(b.name, 30, 3), password = text(b.password, 200, 12);
     const salt = randomBytes(16).toString("hex");
-    const user = await result(db.from("users").insert({ name, salt, hash: passwordHash(password, salt) })
-      .select("id").single());
+    let user: any;
+    try {
+      user = await result(db.from("users").insert({ name, salt, hash: passwordHash(password, salt) })
+        .select("id").single());
+    } catch (error: any) {
+      if (error instanceof ApiError && error.status === 400) throw new ApiError(400, "Nombre en uso");
+      throw error;
+    }
     return json(200, await session(Number(user.id)));
   }
   if (key === "POST /login") {
@@ -245,10 +252,16 @@ async function handle(req: Request): Promise<Response> {
     const evidenceUrl = text(b.url, 300);
     need(URL.canParse(evidenceUrl) && evidenceUrl.startsWith("https://"), "Se requiere un enlace https");
     const now = Date.now();
-    const inserted = await result(db.from("evidence").insert({
-      user: uid, clan: m.clan, type: b.type, specialty: b.specialty,
-      url: evidenceUrl, at: now, submitted_at: now,
-    }).select("id").single());
+    let inserted: any;
+    try {
+      inserted = await result(db.from("evidence").insert({
+        user: uid, clan: m.clan, type: b.type, specialty: b.specialty,
+        url: evidenceUrl, at: now, submitted_at: now,
+      }).select("id").single());
+    } catch (error: any) {
+      if (error instanceof ApiError && error.status === 400) throw new ApiError(400, "Evidencia ya registrada");
+      throw error;
+    }
     return json(200, { id: Number(inserted.id) });
   }
   if (key === "GET /review") {
