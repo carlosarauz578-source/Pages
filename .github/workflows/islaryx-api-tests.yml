@@ -1,0 +1,26 @@
+name: ISLARYX API tests
+
+on:
+  pull_request:
+    paths:
+      - "islarix/server-source/**"
+      - ".github/workflows/islaryx-api-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run ISLARYX API regression tests
+        working-directory: islarix/server-source
+        run: node test.mjs
