@@ -121,6 +121,14 @@ body:after{content:"";position:fixed;inset:0;z-index:2;pointer-events:none;backg
 <body>
 <div id="world"></div>
 <div id="loading"><div>ISLARYX<small>THE CYBERSECURITY ISLAND UNIVERSE<br>EXPLORE · CONNECT · DISCOVER</small><i></i></div></div>
+<script>
+/* Independent startup watchdog: module failures must not trap visitors on the splash screen. */
+(()=>{const root=document.documentElement,loader=document.getElementById("loading");let failed=false;
+const fail=()=>{if(failed||root.dataset.islaryxReady)return;failed=true;loader.classList.remove("hide");loader.innerHTML='<div>ISLARYX<small style="display:block;max-width:300px;line-height:1.6;margin:16px auto;color:#c9bda5">La experiencia 3D no pudo iniciar. Comprueba tu conexión e inténtalo de nuevo.</small><button type="button" id="islarixRetry" style="margin-top:18px;padding:10px 18px;border:1px solid #c9a96e;border-radius:6px;background:transparent;color:#e3c892;font:600 12px sans-serif;letter-spacing:.12em">VOLVER A INTENTAR</button></div>';document.getElementById("islarixRetry").addEventListener("click",()=>location.reload());};
+window.addEventListener("error",fail);window.addEventListener("unhandledrejection",fail);setTimeout(fail,18000);
+})();
+</script>
+
 <header class="top">
  <div class="brand"><span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M6 10v10h12V10"/><path d="M12 12v8M6 16h12"/></svg></span><div><div class="brandmark">ISLARYX</div><div class="brandtag">THE CYBERSECURITY ISLAND UNIVERSE</div></div></div>
  <div class="selectors">
@@ -3245,7 +3253,7 @@ if(/[?&]perf\b/.test(location.search)){const d=document.createElement("div");d.s
  if(token){loadAccount().catch(async()=>{if(await refreshSession())loadAccount().catch(clearSession);else clearSession()})}
 })();
 
-animate();setTimeout(()=>document.getElementById("loading").classList.add("hide"),900);
+animate();document.documentElement.dataset.islaryxReady="1";setTimeout(()=>document.getElementById("loading").classList.add("hide"),900);
 </script>
 
 <button id="clanLaunch" type="button" aria-controls="clanHub" aria-expanded="false">✦ CLAN COMMAND</button>
