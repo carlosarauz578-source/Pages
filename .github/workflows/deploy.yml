@@ -1,11 +1,11 @@
-# Deploy only the INSHADEN site to the repository's GitHub Pages URL.
-name: Deploy INSHADEN to GitHub Pages
+# Publish INSHADEN at the Pages root and preserve the other projects as sub-sites.
+name: Deploy all Pages projects
 
 on:
   push:
     branches: [ main ]
     paths:
-      - 'INSHADEN/**'
+      - '**'
       - '.github/workflows/deploy.yml'
   workflow_dispatch:
 
@@ -31,17 +31,25 @@ jobs:
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
-      - name: Assemble INSHADEN site only
+      - name: Assemble all website projects
         shell: bash
         run: |
           set -euo pipefail
           test -f INSHADEN/index.html
           mkdir -p _site
+          # INSHADEN remains the main website at the Pages root.
           rsync -a --exclude='*.zip' INSHADEN/ _site/
+          # Publish each additional project under its own folder/URL.
+          for project in Blockchain_NODE CiberStelar CodeLingua Hardening Nutri ORBITAL_SECURITY asteroid-firewall cyberlearn-ai islarix; do
+            if [ -d "$project" ]; then
+              mkdir -p "_site/$project"
+              rsync -a --exclude='*.zip' "$project/" "_site/$project/"
+            fi
+          done
           test -f _site/index.html
-          # Deliberately do not publish the repository-level CNAME.
+          # Do not publish the repository-level custom-domain CNAME.
           rm -f _site/CNAME
-          echo "Verified: publishing INSHADEN/ as the GitHub Pages project site."
+          echo "Verified: INSHADEN is at the root; additional projects are preserved in subfolders."
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v4
