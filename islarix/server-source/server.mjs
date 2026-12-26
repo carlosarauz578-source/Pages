@@ -83,7 +83,7 @@ const routes={
 const open=['POST /register','POST /login','GET /rankings'];
 
 export const server=http.createServer(async(req,res)=>{
- const send=(c,d)=>{res.writeHead(c,{'content-type':'application/json','access-control-allow-origin':process.env.ORIGIN||'http://localhost:8080','access-control-allow-headers':'authorization,content-type'});res.end(JSON.stringify(d))};
+ const send=(c,d)=>{res.writeHead(c,{'content-type':'application/json','access-control-allow-origin':process.env.ORIGIN||'http://localhost:8080','access-control-allow-methods':'GET, POST, OPTIONS','access-control-allow-headers':'authorization,content-type','access-control-max-age':'600','vary':'Origin'});res.end(JSON.stringify(d))};
  try{if(req.method==='OPTIONS')return send(200,{});
   const url=new URL(req.url,'http://x'),key=req.method+' '+url.pathname,fn=routes[key];need(fn,'No existe',404);
   let raw='';for await(const c of req){raw+=c;need(raw.length<1e4,'Demasiado grande',413)}
