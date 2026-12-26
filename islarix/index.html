@@ -3224,7 +3224,10 @@ if(/[?&]perf\b/.test(location.search)){const d=document.createElement("div");d.s
  }
  $("clanClose").addEventListener("click",close);launch.addEventListener("click",open);
  $("apiAuthForm").addEventListener("submit",async e=>{e.preventDefault();const mode=$("apiAuthMode").value,name=$("apiName").value.trim(),email=$("apiEmail").value.trim(),password=$("apiPassword").value;try{msg(mode==="register"?"Creando cuenta…":"Iniciando sesión…");await authenticate(mode,name,email,password);if(token)msg("Sesión iniciada correctamente.");}catch(err){msg(err.message,true)}});
- $("apiSwitchAuth").addEventListener("click",()=>{const r=$("apiAuthMode");r.value=r.value==="login"?"register":"login";$("apiAuthSubmit").textContent=r.value==="login"?"Entrar":"Crear cuenta";$("apiSwitchAuth").textContent=r.value==="login"?"Crear una cuenta":"Ya tengo cuenta";$("apiPassword").autocomplete=r.value==="login"?"current-password":"new-password"});
+ const aliasField=$("apiName").parentElement;
+ $("apiName").required=$("apiAuthMode").value==="register";
+ aliasField.hidden=$("apiAuthMode").value!=="register";
+ $("apiSwitchAuth").addEventListener("click",()=>{const r=$("apiAuthMode");r.value=r.value==="login"?"register":"login";$("apiAuthSubmit").textContent=r.value==="login"?"Entrar":"Crear cuenta";$("apiSwitchAuth").textContent=r.value==="login"?"Crear una cuenta":"Ya tengo cuenta";$("apiPassword").autocomplete=r.value==="login"?"current-password":"new-password";$("apiName").required=r.value==="register";aliasField.hidden=r.value!=="register"});
  $("apiLogout").addEventListener("click",async()=>{try{const auth=await supabase();await auth.auth.signOut();}catch{}clearSession()});
  $("apiCreateForm").addEventListener("submit",async e=>{e.preventDefault();try{await call("/clans","POST",{name:$("apiNewClanName").value.trim(),side:$("apiNewClanSide").value});await loadAccount();msg("Clan creado correctamente.");}catch(err){msg(err.message,true)}});
  $("apiClanList").addEventListener("click",async e=>{const b=e.target.closest("[data-join]");if(!b)return;try{await call("/join","POST",{clan:Number(b.dataset.join)});msg("Solicitud enviada.");}catch(err){msg(err.message,true)}});
