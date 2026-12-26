@@ -1,0 +1,15 @@
+import assert from 'node:assert';
+process.env.DB=':memory:';process.env.PORT='3999';
+await import('./server.mjs');
+const api=async(m,p,t,b)=>{const r=await fetch('http://127.0.0.1:3999'+p,{method:m,headers:{authorization:'Bearer '+t},body:b&&JSON.stringify(b)});return[r.status,await r.json()]};
+const reg=async name=>(await api('POST','/register','',{name,password:'clave-larga-123'}))[1].token;
+const a=await reg('ana'),b=await reg('beto');
+assert.equal((await api('POST','/clans',a,{name:'Rojo',side:'offensive'}))[0],200);
+await api('POST','/join',b,{clan:1});
+assert.equal((await api('POST','/accept-request',a,{user:2}))[0],200);
+assert.equal((await api('POST','/expel',b,{user:1}))[0],403);
+assert.equal((await api('POST','/role',a,{user:2,role:'commander'}))[0],403);
+await api('POST','/evidence',b,{type:'lab',specialty:'Red Team',url:'https://example.com/1'});
+assert.equal((await api('POST','/review',b,{id:1,approve:true}))[0],403);
+assert.deepEqual((await api('GET','/rankings',''))[1],[]);
+console.log('PRUEBAS OK');process.exit(0);
