@@ -3159,24 +3159,30 @@ if(/[?&]perf\b/.test(location.search)){const d=document.createElement("div");d.s
  const $=id=>document.getElementById(id),panel=$("clanHub"),launch=$("clanLaunch");
  const SPEC={offensive:["Penetration Testing","Red Team","Exploit Development","Web Security","Adversary Simulation"],defensive:["SOC","DFIR","Threat Hunting","Blue Team","Incident Response"]};
  const XP_TYPES={github:"GitHub",lab:"Laboratorio",certification:"Certificación",challenge:"CTF / Challenge",contribution:"Contribución",assessment:"Evaluación"};
- let token=sessionStorage.getItem("islaryx.token")||"",refresh=sessionStorage.getItem("islaryx.refresh")||"",me=null,clans=[],myClan=null;
+ let token=sessionStorage.getItem("islaryx.token")||"",refresh=sessionStorage.getItem("islaryx.refresh")||"",me=null,clans=[],myClan=null,sb=null;
+ async function supabase(){if(!sb){const mod=await import("https://esm.sh/@supabase/supabase-js@2");sb=mod.createClient("https://uzygddeqdasjudcucmet.supabase.co",ANON,{auth:{storage:sessionStorage,persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});}return sb;}
  const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const msg=(s,bad=false)=>{const el=$("apiNotice");if(el){el.textContent=s;el.className="ch-note"+(bad?" ch-error":"");el.hidden=false}};
  async function call(path,method="GET",body){
   const send=()=>{const headers={"apikey":ANON,"Content-Type":"application/json"};if(token)headers.Authorization="Bearer "+token;return fetch(API+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body)})};
   let r=await send();
-  if(r.status===401&&refresh&&path!=="/refresh"){
-   const rr=await fetch(API+"/refresh",{method:"POST",headers:{"apikey":ANON,"Content-Type":"application/json"},body:JSON.stringify({refresh_token:refresh})});
-   if(rr.ok){const renewed=await rr.json();token=renewed.token;refresh=renewed.refresh_token;sessionStorage.setItem("islaryx.token",token);sessionStorage.setItem("islaryx.refresh",refresh);r=await send();}
+  if(r.status===401&&refresh){
+   const auth=await supabase();const renewed=await auth.auth.refreshSession({refresh_token:refresh});
+   if(renewed.data.session){token=renewed.data.session.access_token;refresh=renewed.data.session.refresh_token;sessionStorage.setItem("islaryx.token",token);sessionStorage.setItem("islaryx.refresh",refresh);r=await send();}
    else clearSession();
   }
   const data=await r.json().catch(()=>({error:"Respuesta no válida"}));
   if(!r.ok)throw new Error(data.error||"Error "+r.status);
   return data;
  }
- async function authenticate(mode,name,password){
-  const data=await call("/"+mode,"POST",{name,password});
-  token=data.token;refresh=data.refresh_token||"";
+ async function authenticate(mode,name,email,password){
+  const auth=await supabase();
+  const result=mode==="register"
+   ?await auth.auth.signUp({email,password,options:{data:{name},emailRedirectTo:location.origin+"/islarix/"}})
+   :await auth.auth.signInWithPassword({email,password});
+  if(result.error)throw result.error;
+  if(!result.data.session){msg("Cuenta creada. Confirma tu correo electrónico y después inicia sesión.");return;}
+  token=result.data.session.access_token;refresh=result.data.session.refresh_token;
   sessionStorage.setItem("islaryx.token",token);sessionStorage.setItem("islaryx.refresh",refresh);
   await loadAccount();
  }
@@ -3217,9 +3223,9 @@ if(/[?&]perf\b/.test(location.search)){const d=document.createElement("div");d.s
   call("/rankings?by=users").then(rows=>$("apiRanking").innerHTML=rows.slice(0,5).map((r,i)=>'<div class="ch-rank"><span>'+(i+1)+'. '+esc(r.name)+'</span><strong>'+r.xp+' XP</strong></div>').join("")).catch(()=>{});
  }
  $("clanClose").addEventListener("click",close);launch.addEventListener("click",open);
- $("apiAuthForm").addEventListener("submit",async e=>{e.preventDefault();const mode=$("apiAuthMode").value,name=$("apiName").value.trim(),password=$("apiPassword").value;try{msg(mode==="register"?"Creando cuenta…":"Iniciando sesión…");await authenticate(mode,name,password);msg("Sesión iniciada correctamente.");}catch(err){msg(err.message,true)}});
+ $("apiAuthForm").addEventListener("submit",async e=>{e.preventDefault();const mode=$("apiAuthMode").value,name=$("apiName").value.trim(),email=$("apiEmail").value.trim(),password=$("apiPassword").value;try{msg(mode==="register"?"Creando cuenta…":"Iniciando sesión…");await authenticate(mode,name,email,password);if(token)msg("Sesión iniciada correctamente.");}catch(err){msg(err.message,true)}});
  $("apiSwitchAuth").addEventListener("click",()=>{const r=$("apiAuthMode");r.value=r.value==="login"?"register":"login";$("apiAuthSubmit").textContent=r.value==="login"?"Entrar":"Crear cuenta";$("apiSwitchAuth").textContent=r.value==="login"?"Crear una cuenta":"Ya tengo cuenta";$("apiPassword").autocomplete=r.value==="login"?"current-password":"new-password"});
- $("apiLogout").addEventListener("click",clearSession);
+ $("apiLogout").addEventListener("click",async()=>{try{const auth=await supabase();await auth.auth.signOut();}catch{}clearSession()});
  $("apiCreateForm").addEventListener("submit",async e=>{e.preventDefault();try{await call("/clans","POST",{name:$("apiNewClanName").value.trim(),side:$("apiNewClanSide").value});await loadAccount();msg("Clan creado correctamente.");}catch(err){msg(err.message,true)}});
  $("apiClanList").addEventListener("click",async e=>{const b=e.target.closest("[data-join]");if(!b)return;try{await call("/join","POST",{clan:Number(b.dataset.join)});msg("Solicitud enviada.");}catch(err){msg(err.message,true)}});
  $("apiInvites").addEventListener("click",async e=>{const b=e.target.closest("[data-accept-invite]");if(!b)return;try{await call("/accept-invite","POST",{clan:Number(b.dataset.acceptInvite)});await loadAccount();msg("Te has unido al clan.");}catch(err){msg(err.message,true)}});
@@ -3248,6 +3254,7 @@ animate();setTimeout(()=>document.getElementById("loading").classList.add("hide"
   <form id="apiAuthForm">
    <input id="apiAuthMode" type="hidden" value="login">
    <div class="ch-field"><label for="apiName">Nombre / alias</label><input id="apiName" maxlength="30" minlength="3" required autocomplete="username" placeholder="Tu alias"></div>
+   <div class="ch-field"><label for="apiEmail">Correo electrónico</label><input id="apiEmail" type="email" required autocomplete="email" placeholder="tu@correo.com"></div>
    <div class="ch-field"><label for="apiPassword">Contraseña (mínimo 12 caracteres)</label><input id="apiPassword" type="password" minlength="12" maxlength="200" required autocomplete="current-password" placeholder="Contraseña segura"></div>
    <button class="ch-primary" id="apiAuthSubmit" type="submit">Entrar</button>
   </form>
