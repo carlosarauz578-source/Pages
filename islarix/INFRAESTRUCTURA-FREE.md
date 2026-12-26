@@ -76,3 +76,16 @@ La base de datos Supabase está creada, pero aún no se ha elegido ni desplegado
 ## No hacer
 
 No editar el frontend, no cambiar DNS, no alterar GitHub Pages, no borrar el backend original, no mover datos de producción, no exponer secretos y no habilitar pagos.
+
+
+## Evaluación de alojamiento de API: Supabase Edge Functions
+
+Se evaluó la documentación oficial el 2026-12-26. Edge Functions es técnicamente viable como entorno para la API, pero requiere portar el backend a TypeScript/Deno; no ejecuta directamente el servidor Node.js con SQLite.
+
+Cuotas Free documentadas: 500.000 invocaciones al mes, 256 MB de memoria por worker, 2 segundos de CPU, 150 segundos de duración máxima y hasta 100 funciones por proyecto. El límite de CPU debe medirse especialmente para scrypt en registro/login.
+
+Documentación y evaluación detallada: `islarix/supabase/EDGE-FUNCTIONS-EVALUATION.md`.
+
+**Condición económica innegociable:** mantener el proyecto en Free, no añadir tarjeta, no habilitar facturación ni aceptar cargos. La cuota incluida no se debe interpretar como garantía absoluta contra cobros; detenerse si el panel exige activar facturación o aceptar overages.
+
+La siguiente fase permitida es construir un prototipo aislado de la función y sus pruebas, sin desplegar, sin configurar secretos y sin conectar el frontend. No reemplazar el backend SQLite original. 
