@@ -3180,6 +3180,7 @@ if(/[?&]perf\b/.test(location.search)){const d=document.createElement("div");d.s
   me=await call("/me");
   clans=await call("/clans");
   myClan=me.clan?await call("/clan"):null;
+  if(myClan){$("apiEvidenceSpecialty").innerHTML=SPEC[myClan.side].map(s=>'<option>'+esc(s)+'</option>').join("");loadMessages().catch(()=>{});}
   render();
  }
  async function refreshSession(){
@@ -3197,6 +3198,8 @@ if(/[?&]perf\b/.test(location.search)){const d=document.createElement("div");d.s
   $("apiCreate").hidden=!!me.clan;
   $("apiBrowse").hidden=!!me.clan;
   $("apiClan").hidden=!myClan;
+  $("apiClanEvidence").hidden=!myClan;
+  $("apiMessageSection").hidden=!myClan;
   $("apiInvites").innerHTML=(me.invitations||[]).map(i=>{const c=clans.find(x=>x.id===i.clan);return c?'<div class="ch-member"><span>'+esc(c.name)+' · '+esc(c.side)+'</span><button class="ch-primary" data-accept-invite="'+c.id+'">Aceptar</button></div>':""}).join("");
   $("apiClanList").innerHTML=clans.map(c=>'<div class="ch-member"><div class="ch-member-main"><strong>'+esc(c.name)+'</strong><span>'+esc(c.side)+" · "+c.members+" integrantes</span></div><button class="ch-primary" data-join="'+c.id+'">Solicitar ingreso</button></div>').join("")||'<p class="ch-note">Todavía no hay clanes.</p>';
   if(myClan){
@@ -3254,7 +3257,7 @@ animate();setTimeout(()=>document.getElementById("loading").classList.add("hide"
   <section id="apiBrowse" class="ch-card"><h3>Explorar clanes</h3><div id="apiClanList"></div></section>
   <section id="apiClan" class="ch-card" hidden><h3 id="apiClanName">Mi clan</h3><p id="apiClanStats" class="ch-note"></p><h4>Integrantes</h4><div id="apiRoster"></div><h4>Solicitudes</h4><div id="apiRequests"></div></section>
   <section id="apiClanEvidence" class="ch-card"><h3>Enviar evidencia</h3><form id="apiEvidenceForm"><div class="ch-field"><label for="apiEvidenceType">Tipo</label><select id="apiEvidenceType"></select></div><div class="ch-field"><label for="apiEvidenceSpecialty">Especialidad</label><select id="apiEvidenceSpecialty"></select></div><div class="ch-field"><label for="apiEvidenceUrl">Enlace HTTPS</label><input id="apiEvidenceUrl" type="url" required placeholder="https://…"></div><button class="ch-primary" type="submit">Enviar a revisión</button></form><div id="apiEvidenceHistory"></div></section>
-  <section class="ch-card"><h3>Mensajes del clan</h3><div id="apiMessages"></div><form id="apiMessagesForm"><div class="ch-field"><input id="apiMessage" maxlength="1000" required placeholder="Escribe un mensaje"></div><button class="ch-primary" type="submit">Enviar mensaje</button></form></section>
+  <section id="apiMessageSection" class="ch-card" hidden><h3>Mensajes del clan</h3><div id="apiMessages"></div><form id="apiMessagesForm"><div class="ch-field"><input id="apiMessage" maxlength="1000" required placeholder="Escribe un mensaje"></div><button class="ch-primary" type="submit">Enviar mensaje</button></form></section>
   <section class="ch-card"><h3>Ranking global</h3><div id="apiRanking"></div></section>
  </section>
 </aside>
