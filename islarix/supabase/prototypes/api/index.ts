@@ -130,7 +130,10 @@ async function handle(req: Request): Promise<Response> {
     const candidate = Buffer.from(passwordHash(password, salt), "hex");
     const expected = Buffer.from(user?.hash ?? "00".repeat(64), "hex");
     const valid = candidate.length === expected.length && timingSafeEqual(candidate, expected);
-    if (!user || !valid) throw new ApiError(401, "Credenciales no válidas");
+    if (!user || !valid) {
+      await rpc("islaryx_login_failure", { p_key: keyHash });
+      throw new ApiError(401, "Credenciales no válidas");
+    }
     await rpc("islaryx_login_success", { p_key: keyHash });
     return json(200, await session(Number(user.id)));
   }
@@ -170,7 +173,7 @@ async function handle(req: Request): Promise<Response> {
     const [clan, total, members, towers, missions, requests, history] = await Promise.all([
       result(db.from("clans").select("*").eq("id", m.clan).single()),
       result(db.from("evidence").select("xp").eq("clan", m.clan).eq("status", "approved")),
-      result(db.from("members").select("user,role,users(id,name)").eq("clan", m.clan)),
+      result(db.from("members").select("user,role").eq("clan", m.clan)),
       result(db.from("evidence").select("specialty,xp").eq("clan", m.clan).eq("status", "approved")),
       result(db.from("missions").select("*").eq("clan", m.clan)),
       result(db.from("requests").select("user").eq("clan", m.clan).eq("kind", "join")),
@@ -182,13 +185,18 @@ async function handle(req: Request): Promise<Response> {
       const row = grouped.get(e.specialty) ?? { specialty: e.specialty, evidences: 0, xp: 0 };
       row.evidences++; row.xp += Number(e.xp); grouped.set(e.specialty, row);
     }
+    const memberIds = (members ?? []).map((x: any) => Number(x.user));
+    const memberUsers = memberIds.length
+      ? await result(db.from("users").select("id,name").in("id", memberIds))
+      : [];
+    const memberNames = new Map((memberUsers ?? []).map((x: any) => [Number(x.id), x.name]));
     const missionRows = await Promise.all((missions ?? []).map(async (mission: any) => {
-      const count = await result(db.from("evidence").select("id", { count: "exact", head: true })
+      const progressRows = await result(db.from("evidence").select("id")
         .eq("clan", m.clan).eq("specialty", mission.specialty).eq("status", "approved").gte("submitted_at", mission.at));
-      return { ...mission, progress: count.length ?? 0 };
+      return { ...mission, progress: progressRows?.length ?? 0 };
     }));
     return json(200, { ...clan, xp, level: Math.floor(Math.sqrt(xp / 100)) + 1,
-      members: (members ?? []).map((x: any) => ({ id: x.users?.id ?? x.user, name: x.users?.name, role: x.role })),
+      members: (members ?? []).map((x: any) => ({ id: Number(x.user), name: memberNames.get(Number(x.user)), role: x.role })),
       towers: [...grouped.values()].map(t => ({ ...t, level: Math.floor(Math.sqrt(t.xp / 100)) + 1 })),
       missions: missionRows, requests: requests ?? [], history: history ?? [] });
   }
