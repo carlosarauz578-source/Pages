@@ -26,7 +26,9 @@ begin
   delete from public.login_attempts where attempted_at <= v_now - 900000;
   select count(*) into v_count from public.login_attempts
     where attempt_key = p_key and attempted_at > v_now - 900000;
-  return v_count < 5;
+  if v_count >= 5 then return false; end if;
+  insert into public.login_attempts(attempt_key, attempted_at) values (p_key, v_now);
+  return true;
 end;
 $$;
 
@@ -176,16 +178,25 @@ begin
   update public.evidence set status=case when p_approve then 'approved' else 'rejected' end,
     xp=case when p_approve then case e.type when 'github' then 100 when 'lab' then 50 when 'certification' then 200 when 'challenge' then 75 when 'contribution' then 80 when 'assessment' then 150 else 0 end else 0 end,
     reviewer=p_reviewer,
-    season=case when p_approve then to_char(now() at time zone 'UTC','YYYY')||'-T'||extract(quarter from now() at time zone 'UTC')::int else null end,
+    season=to_char(now() at time zone 'UTC','YYYY')||'-T'||extract(quarter from now() at time zone 'UTC')::int,
     reviewed_at=floor(extract(epoch from clock_timestamp())*1000)::bigint
     where id=e.id;
   insert into public.events(clan,"user",what,at) values(e.clan,e."user",case when p_approve then 'evidencia aprobada' else 'evidencia rechazada' end,floor(extract(epoch from clock_timestamp())*1000)::bigint);
 end;
 $$;
 
+revoke all on function public.islaryx_login_allowed(text) from public, anon, authenticated;
+revoke all on function public.islaryx_login_success(text) from public, anon, authenticated;
+revoke all on function public.islaryx_create_clan(bigint,text,text) from public, anon, authenticated;
+revoke all on function public.islaryx_join(bigint,bigint) from public, anon, authenticated;
+revoke all on function public.islaryx_accept_request(bigint,bigint,bigint,text) from public, anon, authenticated;
+revoke all on function public.islaryx_expel(bigint,bigint) from public, anon, authenticated;
+revoke all on function public.islaryx_leave(bigint) from public, anon, authenticated;
+revoke all on function public.islaryx_set_role(bigint,bigint,text) from public, anon, authenticated;
+revoke all on function public.islaryx_review(bigint,bigint,boolean) from public, anon, authenticated;
+
 grant execute on function public.islaryx_login_allowed(text) to service_role;
 grant execute on function public.islaryx_login_success(text) to service_role;
-grant execute on function public.islaryx_login_failure(text) to service_role;
 grant execute on function public.islaryx_create_clan(bigint,text,text) to service_role;
 grant execute on function public.islaryx_join(bigint,bigint) to service_role;
 grant execute on function public.islaryx_accept_request(bigint,bigint,bigint,text) to service_role;
