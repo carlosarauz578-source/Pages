@@ -130,10 +130,7 @@ async function handle(req: Request): Promise<Response> {
     const candidate = Buffer.from(passwordHash(password, salt), "hex");
     const expected = Buffer.from(user?.hash ?? "00".repeat(64), "hex");
     const valid = candidate.length === expected.length && timingSafeEqual(candidate, expected);
-    if (!user || !valid) {
-      await rpc("islaryx_login_failure", { p_key: keyHash });
-      throw new ApiError(401, "Credenciales no válidas");
-    }
+    if (!user || !valid) throw new ApiError(401, "Credenciales no válidas");
     await rpc("islaryx_login_success", { p_key: keyHash });
     return json(200, await session(Number(user.id)));
   }
