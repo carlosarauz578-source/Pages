@@ -3134,12 +3134,12 @@ function refreshFocusShadows(){
 }
 controls.addEventListener("end",refreshFocusShadows);
 function frameExtras(dt){_fc++;if(!_farView){atmosStep(dt);lightPoolStep()}const T=controls.target,d=camera.position.distanceTo(T),now=performance.now();
- const wantFar=d>175;if(wantFar!==_farView){_farView=wantFar;if(_farView){setPR(Math.min(_pr,WEAK?.58:.68));renderer.shadowMap.enabled=false;if(composer&&composer.passes[1])composer.passes[1].enabled=false;}else{setPR(Math.min(devicePixelRatio||1,PRMAX));renderer.shadowMap.enabled=true;renderer.shadowMap.needsUpdate=true;if(composer&&composer.passes[1])composer.passes[1].enabled=true;_shadowAt=0;}}
+ const wantFar=d>175;if(wantFar!==_farView){_farView=wantFar;if(_farView){setPR(Math.min(_pr,WEAK?.82:.95));renderer.shadowMap.enabled=false;if(composer&&composer.passes[1])composer.passes[1].enabled=false;}else{setPR(Math.min(devicePixelRatio||1,PRMAX));renderer.shadowMap.enabled=true;renderer.shadowMap.needsUpdate=true;if(composer&&composer.passes[1])composer.passes[1].enabled=true;_shadowAt=0;}}
  const far=Math.max(220,d*2.5),near=Math.max(.1,d*.004);if(Math.abs(far-_lf)>far*.02||Math.abs(near-_ln)>near*.05){camera.far=far;camera.near=near;camera.updateProjectionMatrix();_lf=far;_ln=near}scene.fog.density=FOGB*(d<=74?1:Math.max(.000015,Math.pow(74/d,3.15)));
  const ms=dt*1000;if(ms<100)_ema+=(ms-_ema)*.04;
- if(now>_cool&&!document.hidden){const mx=Math.min(devicePixelRatio,PRMAX);
-  if(_ema>27&&_pr>1.01){if(++_slow>45){setPR(Math.max(1,+(_pr-.2).toFixed(2)));_slow=0;_cool=now+3000;_ema=20}}else _slow=0;
-  if(_ema<18&&_pr<mx-.01){if(++_fast>300){setPR(Math.min(mx,+(_pr+.2).toFixed(2)));_fast=0;_cool=now+12000}}else _fast=0;
+ if(now>_cool&&!document.hidden){const floor=_farView?(WEAK?.72:.82):1,mx=Math.min(devicePixelRatio,PRMAX,_farView?(WEAK?.98:1.12):PRMAX);
+  if(_ema>27&&_pr>floor+.01){if(++_slow>45){setPR(Math.max(floor,+(_pr-.1).toFixed(2)));_slow=0;_cool=now+3000;_ema=20}}else _slow=0;
+  if(_ema<18&&_pr<mx-.01){if(++_fast>300){setPR(Math.min(mx,+(_pr+.1).toFixed(2)));_fast=0;_cool=now+12000}}else _fast=0;
   if(_pr<=1.01&&_ema>32&&composer&&composer.renderTarget1.samples>0){if(++_slow2>90){for(const r of[composer.renderTarget1,composer.renderTarget2]){r.samples=0;r.dispose()}_slow2=0;_cool=now+3000;_ema=22;console.warn("ISLARYX: MSAA disabled (low frame rate)")}}else _slow2=0;
   if(_pr<=1.01&&_ema>45&&composer&&composer.passes[1]&&composer.passes[1].enabled){if(++_slow>120){composer.passes[1].enabled=false;console.warn("ISLARYX: bloom disabled (sustained low frame rate)")}}}}
 function animate(){requestAnimationFrame(animate);const t=clock.getElapsedTime(),_n=performance.now(),_dt=Math.min(.1,Math.max(.001,(_n-_lastT)/1000)),_k=_dt*60;_lastT=_n;if(intro){const k=Math.min(1,Math.max(0,(performance.now()-introT0)/2600)),e=1-Math.pow(1-k,3);camera.position.lerpVectors(camFar,camHome,e);if(k>=1)intro=false}controls.autoRotate=idleOK&&!selected&&!intro;if(cs)cineStep();else controls.update(_dt);updateSolarSystem(t,_dt);cosmicRoot.position.copy(controls.target);if(cosmicStars&&cosmicStars.material.uniforms)cosmicStars.material.uniforms.uTime.value=t;
