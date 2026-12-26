@@ -3,7 +3,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {randomBytes,scryptSync,timingSafeEqual,createHash} from 'node:crypto';
 import {mkdirSync} from 'node:fs';
 
-const db=new DatabaseSync(process.env.DB||'islaryx.db');
+export const db=new DatabaseSync(process.env.DB||'islaryx.db');
 db.exec(`PRAGMA foreign_keys=ON;
 CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY,name TEXT UNIQUE NOT NULL,salt TEXT,hash TEXT,bio TEXT DEFAULT '',reviewer INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,user INTEGER REFERENCES users,expires INTEGER);
