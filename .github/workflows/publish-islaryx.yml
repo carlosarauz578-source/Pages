@@ -19,14 +19,16 @@ jobs:
         uses: actions/checkout@v4
       - name: Extract the static website
         run: |
-          mkdir -p ISLARYX
-          unzip -p islarix/islaryx-github.zip docs/index.html > ISLARYX/index.html
-          test -s ISLARYX/index.html
+          mkdir -p islarix
+          unzip -p islarix/islaryx-github.zip docs/index.html > islarix/index.html
+          test -s islarix/index.html
+          rm -f islarix/islaryx-inhabitants.html
+          rm -rf ISLARYX
       - name: Commit published website
         run: |
-          git add ISLARYX/index.html
+          git add -A islarix ISLARYX
           if git diff --cached --quiet; then
-            echo "ISLARYX is already up to date."
+            echo "ISLARYX path is now served from /islarix/."
             exit 0
           fi
           git config user.name "github-actions[bot]"
