@@ -3152,89 +3152,82 @@ const nWater=waterFx();if(/[?&]perf\b/.test(location.search))console.log("ISLARY
 if(/[?&]perf\b/.test(location.search)){const d=document.createElement("div");d.style.cssText="position:fixed;left:8px;bottom:8px;z-index:99;font:11px/1.4 monospace;color:#9fffd0;background:rgba(0,0,0,.6);padding:6px 8px;border-radius:6px;pointer-events:none;white-space:pre";document.body.appendChild(d);renderer.info.autoReset=false;let n=0,t0=performance.now();
  (function pf(){requestAnimationFrame(pf);n++;const now=performance.now();if(now-t0>=500){const i=renderer.info;d.textContent="FPS "+(n*1000/(now-t0)).toFixed(0)+"  frame "+_ema.toFixed(1)+"ms\ncalls "+i.render.calls+"  tris "+(i.render.triangles/1000).toFixed(0)+"k\ngeom "+i.memory.geometries+"  tex "+i.memory.textures+"\nPR "+_pr.toFixed(2)+"  lights "+(LP.all?"all":LP.slots.length)+"  weak "+(WEAK?1:0)+"  bloom "+(composer&&composer.passes[1]&&composer.passes[1].enabled?"on":"off");n=0;t0=now}renderer.info.reset()})()}
 
-// ===== ISLARYX CLAN SYSTEM v0.3 · additive module; original universe remains intact =====
+// ===== ISLARYX CLAN SYSTEM · SUPABASE CONNECTED =====
 (()=>{
- const STORE_KEY="islaryx.clans.v02";
- const specialties={offensive:["Red Team","Penetration Testing","Exploit Research","Malware Analysis","Adversary Emulation","Web Application Security"],defensive:["SOC Operations","Threat Hunting","Digital Forensics","Detection Engineering","Incident Response","Cloud Defense","Blue Team"]};
- const seed={active:"offensive",clans:{
-  offensive:{name:"Offensive",type:"Red Team",members:[{id:"off-1",name:"Vanguard",specialty:"Penetration Testing"},{id:"off-2",name:"ZeroTrace",specialty:"Exploit Research"},{id:"off-3",name:"NightCipher",specialty:"Adversary Emulation"}],base:120},
-  defensive:{name:"Defensive",type:"Blue Team",members:[{id:"def-1",name:"Sentinel",specialty:"SOC Operations"},{id:"def-2",name:"PacketWarden",specialty:"Threat Hunting"},{id:"def-3",name:"TraceKeeper",specialty:"Digital Forensics"}],base:120}
- }};
- const clone=o=>JSON.parse(JSON.stringify(o));let state=clone(seed);
- try{const saved=JSON.parse(localStorage.getItem(STORE_KEY)||"null");if(saved&&saved.clans&&saved.clans.offensive&&saved.clans.defensive){state={...state,...saved,clans:{offensive:{...seed.clans.offensive,...saved.clans.offensive},defensive:{...seed.clans.defensive,...saved.clans.defensive}}};}}catch(err){console.warn("ISLARYX Clan System: local data unavailable",err)}
+ const API="https://uzygddeqdasjudcucmet.supabase.co/functions/v1/islaryx-api";
+ const ANON="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV6eWdkZGVxZGFzanVkY3VjbWV0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgyNjYwODYsImV4cCI6MjExMzg0MjA4Nn0.nzZOnZl0OAnixMh0x4tUU2KBXRSL1ERtTNt65FlE22A";
  const $=id=>document.getElementById(id),panel=$("clanHub"),launch=$("clanLaunch");
- const esc=v=>String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
- const score=clan=>clan.base+clan.members.reduce((n,m)=>n+({"Red Team":22,"Penetration Testing":28,"Exploit Research":30,"Malware Analysis":24,"Adversary Emulation":27,"Web Application Security":22,"SOC Operations":22,"Threat Hunting":28,"Digital Forensics":24,"Detection Engineering":30,"Incident Response":27,"Cloud Defense":22,"Blue Team":22}[m.specialty]||15),0);
- const level=clan=>Math.max(1,Math.floor(score(clan)/100));
- function persist(){try{localStorage.setItem(STORE_KEY,JSON.stringify(state))}catch(err){console.warn("ISLARYX Clan System: could not save local data",err)}}
- function activeClan(){return state.clans[state.active]}
- function render(){const c=activeClan(),p=score(c),rank=["offensive","defensive"].map(k=>({key:k,name:state.clans[k].name,power:score(state.clans[k])})).sort((a,b)=>b.power-a.power);
-  $("clanName").textContent=c.name+" · "+c.type;$("clanMembers").textContent=c.members.length;$("clanPower").textContent=p;$("clanLevel").textContent=level(c);$("clanProgress").style.width=Math.max(8,Math.min(100,(p%100)||100))+"%";
-  $("clanDescription").textContent=state.active==="offensive"?"Territorio ofensivo: sus especialidades potencian torres de asalto, reconocimiento y operaciones." : "Territorio defensivo: sus especialidades potencian vigilancia, respuesta y protección.";
-  $("clanRoster").innerHTML=c.members.length?c.members.map((m,i)=>'<div class="ch-member"><div class="ch-avatar">'+esc(m.name.slice(0,1).toUpperCase())+'</div><div class="ch-member-main"><strong>'+esc(m.name)+'</strong><span>'+esc(m.specialty)+'</span></div><button class="ch-remove" type="button" data-remove="'+esc(m.id)+'" aria-label="Eliminar '+esc(m.name)+'">Eliminar</button></div>').join(''):'<p class="ch-note">Todavía no hay integrantes. Añade el primero.</p>';
-  $("clanRanking").innerHTML=rank.map((r,i)=>'<div class="ch-rank"><span>'+(i+1)+'. '+esc(r.name)+'</span><strong>'+r.power+' pts</strong></div>').join('');
-  document.querySelectorAll("#clanHub .ch-tab").forEach(b=>{const on=b.dataset.clan===state.active;b.classList.toggle("active",on);b.setAttribute("aria-selected",String(on))});
-  $("clanSpecialty").innerHTML=specialties[state.active].map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join('');
-  rebuildClanLandmarks();
+ const SPEC={offensive:["Penetration Testing","Red Team","Exploit Development","Web Security","Adversary Simulation"],defensive:["SOC","DFIR","Threat Hunting","Blue Team","Incident Response"]};
+ const XP_TYPES={github:"GitHub",lab:"Laboratorio",certification:"Certificación",challenge:"CTF / Challenge",contribution:"Contribución",assessment:"Evaluación"};
+ let token=sessionStorage.getItem("islaryx.token")||"",refresh=sessionStorage.getItem("islaryx.refresh")||"",me=null,clans=[],myClan=null;
+ const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ const msg=(s,bad=false)=>{const el=$("apiNotice");if(el){el.textContent=s;el.className="ch-note"+(bad?" ch-error":"");el.hidden=false}};
+ async function call(path,method="GET",body){
+  const headers={"apikey":ANON,"Content-Type":"application/json"};
+  if(token)headers.Authorization="Bearer "+token;
+  const r=await fetch(API+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body)});
+  const data=await r.json().catch(()=>({error:"Respuesta no válida"}));
+  if(!r.ok)throw new Error(data.error||"Error "+r.status);
+  return data;
  }
- // v0.3: torres por especialidad, integrantes en 3D, construcción animada y recursos compartidos
- const M=(c,e,i=.15)=>new THREE.MeshStandardMaterial({color:c,metalness:.4,roughness:.45,emissive:e||"#000",emissiveIntensity:e?i:0});
- const MAT={offensive:{body:M("#6e322d"),glow:M("#ff8a5c","#ff4a24",.7)},defensive:{body:M("#234d74"),glow:M("#7fe0ff","#168cff",.7)},dark:M("#111c30")};
- const C=(a,b,h,n=8)=>new THREE.CylinderGeometry(a,b,h,n),B=(x,y,z)=>new THREE.BoxGeometry(x,y,z),T=(r,t)=>new THREE.TorusGeometry(r,t,6,28);
- const G={base:C(4.6,5,.5,10),keep:C(1.1,1.4,3.2,8),roof:new THREE.ConeGeometry(1.5,1.2,8),shaft:C(.38,.52,1,8),spike:new THREE.ConeGeometry(.5,1.4,4),cone:new THREE.ConeGeometry(.62,.8,8),slab:B(1.1,.18,1.1),blade:B(.14,1.3,.5),block:B(.5,.5,.5),orb:new THREE.IcosahedronGeometry(.42,0),dome:new THREE.SphereGeometry(.55,12,6,0,Math.PI*2,0,Math.PI/2),dish:new THREE.SphereGeometry(.65,12,5,0,Math.PI*2,0,.9),ring:T(.62,.06),big:T(4.3,.08),shield:C(.6,.6,.14,6),rod:C(.05,.05,1.2,5)};
- function mesh(g,m,x,y,z,root){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=g===G.keep||g===G.shaft;o.receiveShadow=true;o.raycast=()=>{};root.add(o);return o}
- // Cada remate distingue una especialidad (y = cima del fuste)
- const TOP={
-  "Penetration Testing":(t,y,m)=>mesh(G.spike,m.glow,0,y+.7,0,t),
-  "Red Team":(t,y,m)=>{for(const x of[-.35,.35]){const o=mesh(G.blade,m.glow,x,y+.6,0,t);o.rotation.z=-x}},
-  "Exploit Research":(t,y,m)=>{for(let i=0;i<3;i++){const o=mesh(G.block,i%2?m.body:m.glow,(i-1)*.18,y+.3+i*.48,0,t);o.rotation.y=i*.7}},
-  "Web Application Security":(t,y,m)=>{mesh(G.orb,m.glow,0,y+.65,0,t);for(const r of[0,Math.PI/2])mesh(G.ring,m.body,0,y+.65,0,t).rotation.y=r},
-  "Adversary Emulation":(t,y,m)=>{mesh(G.orb,MAT.dark,0,y+.5,0,t);const o=mesh(G.ring,m.glow,0,y+.5,0,t);o.rotation.x=1.2},
-  "Malware Analysis":(t,y,m)=>{mesh(G.orb,m.glow,0,y+.45,0,t);mesh(G.dome,m.body,0,y,0,t)},
-  "SOC Operations":(t,y,m)=>{mesh(G.slab,m.body,0,y+.1,0,t);const o=mesh(G.dish,m.glow,0,y+1,0,t);o.rotation.x=Math.PI-.6;mesh(G.rod,MAT.dark,0,y+.7,0,t)},
-  "Digital Forensics":(t,y,m)=>{mesh(G.ring,m.glow,0,y+.75,0,t);mesh(G.rod,m.body,0,y+.2,0,t)},
-  "Threat Hunting":(t,y,m)=>{mesh(G.slab,m.body,0,y+.1,0,t);mesh(G.cone,m.body,0,y+.6,0,t);mesh(G.orb,m.glow,0,y+1.25,0,t).scale.setScalar(.55)},
-  "Blue Team":(t,y,m)=>{mesh(G.shield,m.glow,0,y+.6,0,t).rotation.x=Math.PI/2},
-  "Incident Response":(t,y,m)=>{mesh(G.dome,m.glow,0,y,0,t);mesh(G.rod,MAT.dark,0,y+.9,0,t);mesh(G.block,m.glow,0,y+1.5,0,t).scale.setScalar(.45)},
-  "Detection Engineering":(t,y,m)=>{for(let i=0;i<3;i++)mesh(G.ring,m.glow,0,y+.15+i*.35,0,t).rotation.x=Math.PI/2},
-  "Cloud Defense":(t,y,m)=>{for(const [x,h,k] of[[-.35,.5,.8],[.1,.75,1.2],[.5,.5,.7]])mesh(G.orb,m.glow,x,y+h,0,t).scale.setScalar(k)}
- };
- const growing=new Set(),still=matchMedia("(prefers-reduced-motion:reduce)");let gid=0;
- function grow(o,delay){if(still.matches)return;o.scale.y=.001;growing.add({o,t0:performance.now()+delay});if(!gid)gid=requestAnimationFrame(tick)}
- function tick(now){for(const a of growing){const k=Math.min(1,Math.max(0,(now-a.t0)/900));a.o.scale.y=Math.max(.001,1-Math.pow(1-k,3));if(k===1||!a.o.parent)growing.delete(a)}gid=growing.size?requestAnimationFrame(tick):0}
- // Busca en la isla el hueco con menos construcciones (se calcula una sola vez)
- const spots={};
- function freeSpot(key,root){if(spots[key])return spots[key];root.updateWorldMatrix(true,true);const inv=root.matrixWorld.clone().invert(),busy=[];
-  for(const c of root.children){if(c.userData.clanSystem)continue;const b=new THREE.Box3().setFromObject(c);if(b.isEmpty())continue;b.applyMatrix4(inv);const w=b.max.x-b.min.x,d=b.max.z-b.min.z;if(w<14&&d<14&&b.max.y>2.6&&b.min.y<6)busy.push(b)}
-  let best=null;for(const r of[5,7,9])for(let i=0;i<16;i++){const x=Math.cos(i*Math.PI/8)*r,z=Math.sin(i*Math.PI/8)*r*.8;let n=0;for(const b of busy){const dx=Math.max(b.min.x-x,0,x-b.max.x),dz=Math.max(b.min.z-z,0,z-b.max.z);n+=Math.max(0,5-Math.hypot(dx,dz))}n+=r*.05;if(!best||n<best.n)best={x,z,n}}
-  return spots[key]=best}
- const people={},forts={},seen={};
- function figure(m){if(!people[m.id]){const p=mkPerson(m.id.length%2?"woman":"man");p.scale.multiplyScalar(.6);p.traverse(o=>{o.raycast=()=>{};o.castShadow=false});people[m.id]=p}return people[m.id]}
- function buildFortress(root,key,members,first){const g=new THREE.Group(),m=MAT[key],spot=freeSpot(key,root);g.name="ISLARYX Clan Fortress · "+key;g.userData.clanSystem=true;g.position.set(spot.x,0,spot.z);root.add(g);
-  mesh(G.base,MAT.dark,0,2.4,0,g);mesh(G.big,m.glow,0,2.68,0,g).rotation.x=Math.PI/2;
-  const keep=new THREE.Group();keep.position.y=2.65;g.add(keep);mesh(G.keep,m.body,0,1.6,0,keep);mesh(G.roof,m.glow,0,3.8,0,keep);if(first)grow(keep,0);
-  const list=specialties[key],prev=seen[key]||{};
-  list.forEach((sp,i)=>{const team=members.filter(x=>x.specialty===sp);if(!team.length)return;const a=i/list.length*Math.PI*2,h=1.3+Math.min(team.length,5)*.45;
-   const t=new THREE.Group();t.position.set(Math.cos(a)*3.5,2.65,Math.sin(a)*3.5);g.add(t);const s=mesh(G.shaft,m.body,0,h/2,0,t);s.scale.y=h;(TOP[sp]||TOP["Penetration Testing"])(t,h,m);
-   if(first||prev[sp]!==team.length)grow(t,first?250+i*120:0);
-   team.slice(0,3).forEach((mem,j)=>{const p=figure(mem),b=a+(j-1)*.22;p.position.set(Math.cos(b)*4.4,2.66,Math.sin(b)*4.4);p.rotation.y=Math.atan2(p.position.x,p.position.z);g.add(p)})});
-  seen[key]=Object.fromEntries(list.map(sp=>[sp,members.filter(x=>x.specialty===sp).length]));return g}
- function rebuildClanLandmarks(){
-  if(typeof islandRoot==="undefined"||typeof isl2==="undefined")return;
-  for(const key of["offensive","defensive"]){const members=state.clans[key].members,sig=members.map(x=>x.id+x.specialty).join("|"),old=forts[key];
-   if(old&&old.sig===sig)continue;if(old)old.g.parent?.remove(old.g);
-   forts[key]={sig,g:buildFortress(key==="offensive"?islandRoot:isl2,key,members,!old)}}
+ async function authenticate(mode,name,password){
+  const data=await call("/"+mode,"POST",{name,password});
+  token=data.token;refresh=data.refresh_token||"";
+  sessionStorage.setItem("islaryx.token",token);sessionStorage.setItem("islaryx.refresh",refresh);
+  await loadAccount();
  }
- function open(){panel.classList.add("open");panel.setAttribute("aria-hidden","false");launch.setAttribute("aria-expanded","true");render()}
+ async function loadAccount(){
+  me=await call("/me");
+  clans=await call("/clans");
+  myClan=me.clan?await call("/clan"):null;
+  render();
+ }
+ async function refreshSession(){
+  if(!refresh)return false;
+  try{const data=await call("/refresh","POST",{refresh_token:refresh});token=data.token;refresh=data.refresh_token;sessionStorage.setItem("islaryx.token",token);sessionStorage.setItem("islaryx.refresh",refresh);return true}catch{return false}
+ }
+ function clearSession(){token="";refresh="";me=null;myClan=null;sessionStorage.removeItem("islaryx.token");sessionStorage.removeItem("islaryx.refresh");render()}
+ function open(){panel.classList.add("open");panel.setAttribute("aria-hidden","false");launch.setAttribute("aria-expanded","true");if(token&&!me)loadAccount().catch(e=>msg(e.message,true))}
  function close(){panel.classList.remove("open");panel.setAttribute("aria-hidden","true");launch.setAttribute("aria-expanded","false")}
- launch.addEventListener("click",open);$("clanClose").addEventListener("click",close);
- document.querySelectorAll("#clanHub .ch-tab").forEach(b=>b.addEventListener("click",()=>{state.active=b.dataset.clan;render();persist()}));
- $("clanRoster").addEventListener("click",e=>{const b=e.target.closest("[data-remove]");if(!b)return;const c=activeClan();c.members=c.members.filter(m=>m.id!==b.dataset.remove);persist();render()});
- $("clanAddForm").addEventListener("submit",e=>{e.preventDefault();const name=$("clanMemberName").value.trim(),specialty=$("clanSpecialty").value;if(!name)return;const c=activeClan();if(c.members.length>=24){alert("Límite local del prototipo: 24 integrantes por clan.");return}c.members.push({id:"m-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7),name,specialty});$("clanMemberName").value="";persist();render()});
+ function render(){
+  if(!me){$("apiAuth").hidden=false;$("apiApp").hidden=true;return}
+  $("apiAuth").hidden=true;$("apiApp").hidden=false;
+  $("apiIdentity").textContent=me.name+" · NIVEL "+me.level+" · "+me.xp+" XP";
+  $("apiBio").textContent=me.bio||"Perfil de operador";
+  $("apiCreate").hidden=!!me.clan;
+  $("apiBrowse").hidden=!!me.clan;
+  $("apiClan").hidden=!myClan;
+  $("apiInvites").innerHTML=(me.invitations||[]).map(i=>{const c=clans.find(x=>x.id===i.clan);return c?'<div class="ch-member"><span>'+esc(c.name)+' · '+esc(c.side)+'</span><button class="ch-primary" data-accept-invite="'+c.id+'">Aceptar</button></div>':""}).join("");
+  $("apiClanList").innerHTML=clans.map(c=>'<div class="ch-member"><div class="ch-member-main"><strong>'+esc(c.name)+'</strong><span>'+esc(c.side)+" · "+c.members+" integrantes</span></div><button class="ch-primary" data-join="'+c.id+'">Solicitar ingreso</button></div>').join("")||'<p class="ch-note">Todavía no hay clanes.</p>';
+  if(myClan){
+   $("apiClanName").textContent=myClan.name+" · "+myClan.side.toUpperCase();
+   $("apiClanStats").textContent=myClan.members.length+" integrantes · "+myClan.xp+" XP · Nivel "+myClan.level+" · "+me.clan.role;
+   $("apiRoster").innerHTML=myClan.members.map(m=>'<div class="ch-member"><div class="ch-member-main"><strong>'+esc(m.name)+'</strong><span>'+esc(m.role)+'</span></div></div>').join("");
+   $("apiRequests").innerHTML=(myClan.requests||[]).map(r=>'<div class="ch-member"><span>Solicitud de usuario '+esc(r.user.slice(0,8))+'</span><button class="ch-primary" data-accept-request="'+esc(r.user)+'">Aceptar</button></div>').join("")||'<p class="ch-note">No hay solicitudes pendientes.</p>';
+   $("apiEvidenceHistory").innerHTML=(me.history||[]).slice(0,8).map(e=>'<div class="ch-member"><div class="ch-member-main"><strong>'+esc(e.type)+' · '+esc(e.specialty)+'</strong><span>'+esc(e.status)+' · '+e.xp+' XP</span></div></div>').join("")||'<p class="ch-note">Aún no has enviado evidencias.</p>';
+  }
+  $("apiRanking").innerHTML="";
+  call("/rankings?by=users").then(rows=>$("apiRanking").innerHTML=rows.slice(0,5).map((r,i)=>'<div class="ch-rank"><span>'+(i+1)+'. '+esc(r.name)+'</span><strong>'+r.xp+' XP</strong></div>').join("")).catch(()=>{});
+ }
+ $("clanClose").addEventListener("click",close);launch.addEventListener("click",open);
+ $("apiAuthForm").addEventListener("submit",async e=>{e.preventDefault();const mode=$("apiAuthMode").value,name=$("apiName").value.trim(),password=$("apiPassword").value;try{msg(mode==="register"?"Creando cuenta…":"Iniciando sesión…");await authenticate(mode,name,password);msg("Sesión iniciada correctamente.");}catch(err){msg(err.message,true)}});
+ $("apiSwitchAuth").addEventListener("click",()=>{const r=$("apiAuthMode");r.value=r.value==="login"?"register":"login";$("apiAuthSubmit").textContent=r.value==="login"?"Entrar":"Crear cuenta";$("apiSwitchAuth").textContent=r.value==="login"?"Crear una cuenta":"Ya tengo cuenta";$("apiPassword").autocomplete=r.value==="login"?"current-password":"new-password"});
+ $("apiLogout").addEventListener("click",clearSession);
+ $("apiCreateForm").addEventListener("submit",async e=>{e.preventDefault();try{await call("/clans","POST",{name:$("apiNewClanName").value.trim(),side:$("apiNewClanSide").value});await loadAccount();msg("Clan creado correctamente.");}catch(err){msg(err.message,true)}});
+ $("apiClanList").addEventListener("click",async e=>{const b=e.target.closest("[data-join]");if(!b)return;try{await call("/join","POST",{clan:Number(b.dataset.join)});msg("Solicitud enviada.");}catch(err){msg(err.message,true)}});
+ $("apiInvites").addEventListener("click",async e=>{const b=e.target.closest("[data-accept-invite]");if(!b)return;try{await call("/accept-invite","POST",{clan:Number(b.dataset.acceptInvite)});await loadAccount();msg("Te has unido al clan.");}catch(err){msg(err.message,true)}});
+ $("apiRequests").addEventListener("click",async e=>{const b=e.target.closest("[data-accept-request]");if(!b)return;try{await call("/accept-request","POST",{user:b.dataset.acceptRequest});await loadAccount();msg("Solicitud aceptada.");}catch(err){msg(err.message,true)}});
+ $("apiEvidenceForm").addEventListener("submit",async e=>{e.preventDefault();try{await call("/evidence","POST",{type:$("apiEvidenceType").value,specialty:$("apiEvidenceSpecialty").value,url:$("apiEvidenceUrl").value.trim()});$("apiEvidenceUrl").value="";await loadAccount();msg("Evidencia enviada para revisión.");}catch(err){msg(err.message,true)}});
+ $("apiEvidenceSpecialty").innerHTML=[...SPEC.offensive,...SPEC.defensive].map(s=>'<option>'+esc(s)+'</option>').join("");
+ $("apiMessagesForm").addEventListener("submit",async e=>{e.preventDefault();try{await call("/messages","POST",{body:$("apiMessage").value.trim()});$("apiMessage").value="";await loadMessages()}catch(err){msg(err.message,true)}});
+ async function loadMessages(){const rows=await call("/messages");$("apiMessages").innerHTML=rows.map(m=>'<div class="ch-member"><span>'+esc(m.body)+'</span></div>').join("")||'<p class="ch-note">Aún no hay mensajes.</p>'}
+ $("apiRefresh").addEventListener("click",async()=>{try{await loadAccount();if(myClan)await loadMessages();msg("Datos actualizados.")}catch(err){msg(err.message,true)}});
+ $("apiEvidenceType").innerHTML=Object.entries(XP_TYPES).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join("");
+ $("apiNewClanSide").addEventListener("change",()=>{$("apiEvidenceSpecialty").innerHTML=SPEC[$("apiNewClanSide").value].map(s=>'<option>'+esc(s)+'</option>').join("")});
+ $("apiEvidenceSpecialty").innerHTML=SPEC.offensive.map(s=>'<option>'+esc(s)+'</option>').join("");
  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&panel.classList.contains("open"))close()});
- render();
+ if(token){loadAccount().catch(async()=>{if(await refreshSession())loadAccount().catch(clearSession);else clearSession()})}
 })();
-// ===== END CLAN SYSTEM v0.2 =====
 
 animate();setTimeout(()=>document.getElementById("loading").classList.add("hide"),900);
 </script>
@@ -3242,12 +3235,28 @@ animate();setTimeout(()=>document.getElementById("loading").classList.add("hide"
 <button id="clanLaunch" type="button" aria-controls="clanHub" aria-expanded="false">✦ CLAN COMMAND</button>
 <aside id="clanHub" aria-label="ISLARYX Clan System" aria-hidden="true">
  <div class="ch-head"><div><div class="ch-kicker">ISLARYX · TERRITORY NETWORK</div><h2>CLAN COMMAND</h2></div><button class="ch-close" id="clanClose" type="button" aria-label="Cerrar">×</button></div>
- <div class="ch-tabs" role="tablist" aria-label="Seleccionar clan"><button class="ch-tab active" type="button" data-clan="offensive" role="tab" aria-selected="true">⚔ OFFENSIVE</button><button class="ch-tab" type="button" data-clan="defensive" role="tab" aria-selected="false">⬡ DEFENSIVE</button></div>
- <section class="ch-card"><h3 id="clanName">Offensive · Red Team</h3><div class="ch-stats"><div class="ch-stat"><strong id="clanMembers">0</strong><span>INTEGRANTES</span></div><div class="ch-stat"><strong id="clanPower">0</strong><span>FORTALEZA</span></div><div class="ch-stat"><strong id="clanLevel">1</strong><span>NIVEL</span></div></div><div class="ch-progress"><i id="clanProgress" style="width:12%"></i></div><p class="ch-note" id="clanDescription">La fortaleza evoluciona según los integrantes y sus especialidades.</p></section>
- <section class="ch-card"><h3>Integrantes</h3><div id="clanRoster"></div></section>
- <section class="ch-card"><h3>Incorporar integrante</h3><form id="clanAddForm"><div class="ch-field"><label for="clanMemberName">Nombre / alias</label><input id="clanMemberName" maxlength="36" required placeholder="Ej. ShadowFox"></div><div class="ch-field"><label for="clanSpecialty">Especialidad</label><select id="clanSpecialty"></select></div><button class="ch-primary" type="submit">＋ Añadir integrante</button></form></section>
- <section class="ch-card"><h3>Ranking de fortalezas</h3><div id="clanRanking"></div></section>
- <p class="ch-note">Prototipo local: los datos se guardan en este navegador mediante localStorage. Los puntos y niveles son ilustrativos; todavía no existe autenticación, backend ni verificación externa de habilidades.</p>
+ <p id="apiNotice" class="ch-note" hidden></p>
+ <section id="apiAuth" class="ch-card">
+  <h3>Acceso de operador</h3>
+  <form id="apiAuthForm">
+   <input id="apiAuthMode" type="hidden" value="login">
+   <div class="ch-field"><label for="apiName">Nombre / alias</label><input id="apiName" maxlength="30" minlength="3" required autocomplete="username" placeholder="Tu alias"></div>
+   <div class="ch-field"><label for="apiPassword">Contraseña (mínimo 12 caracteres)</label><input id="apiPassword" type="password" minlength="12" maxlength="200" required autocomplete="current-password" placeholder="Contraseña segura"></div>
+   <button class="ch-primary" id="apiAuthSubmit" type="submit">Entrar</button>
+  </form>
+  <button id="apiSwitchAuth" class="ch-tab" type="button">Crear una cuenta</button>
+  <p class="ch-note">Tu cuenta y progreso se guardan en ISLARYX, no en el almacenamiento local de este navegador.</p>
+ </section>
+ <section id="apiApp" hidden>
+  <section class="ch-card"><div class="ch-head"><div><h3 id="apiIdentity">Operador</h3><p id="apiBio" class="ch-note"></p></div><button id="apiLogout" class="ch-tab" type="button">Salir</button></div><button id="apiRefresh" class="ch-primary" type="button">Actualizar</button></section>
+  <section id="apiInvites" class="ch-card"></section>
+  <section id="apiCreate" class="ch-card"><h3>Crear un clan</h3><form id="apiCreateForm"><div class="ch-field"><label for="apiNewClanName">Nombre del clan</label><input id="apiNewClanName" minlength="3" maxlength="30" required></div><div class="ch-field"><label for="apiNewClanSide">Territorio</label><select id="apiNewClanSide"><option value="offensive">Offensive / Red Team</option><option value="defensive">Defensive / Blue Team</option></select></div><button class="ch-primary" type="submit">Crear clan</button></form></section>
+  <section id="apiBrowse" class="ch-card"><h3>Explorar clanes</h3><div id="apiClanList"></div></section>
+  <section id="apiClan" class="ch-card" hidden><h3 id="apiClanName">Mi clan</h3><p id="apiClanStats" class="ch-note"></p><h4>Integrantes</h4><div id="apiRoster"></div><h4>Solicitudes</h4><div id="apiRequests"></div></section>
+  <section id="apiClanEvidence" class="ch-card"><h3>Enviar evidencia</h3><form id="apiEvidenceForm"><div class="ch-field"><label for="apiEvidenceType">Tipo</label><select id="apiEvidenceType"></select></div><div class="ch-field"><label for="apiEvidenceSpecialty">Especialidad</label><select id="apiEvidenceSpecialty"></select></div><div class="ch-field"><label for="apiEvidenceUrl">Enlace HTTPS</label><input id="apiEvidenceUrl" type="url" required placeholder="https://…"></div><button class="ch-primary" type="submit">Enviar a revisión</button></form><div id="apiEvidenceHistory"></div></section>
+  <section class="ch-card"><h3>Mensajes del clan</h3><div id="apiMessages"></div><form id="apiMessagesForm"><div class="ch-field"><input id="apiMessage" maxlength="1000" required placeholder="Escribe un mensaje"></div><button class="ch-primary" type="submit">Enviar mensaje</button></form></section>
+  <section class="ch-card"><h3>Ranking global</h3><div id="apiRanking"></div></section>
+ </section>
 </aside>
 
 </body></html>
