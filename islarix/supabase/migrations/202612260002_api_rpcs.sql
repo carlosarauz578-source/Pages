@@ -26,11 +26,23 @@ begin
   delete from public.login_attempts where attempted_at <= v_now - 900000;
   select count(*) into v_count from public.login_attempts
     where attempt_key = p_key and attempted_at > v_now - 900000;
-  if v_count >= 5 then return false; end if;
-  insert into public.login_attempts(attempt_key, attempted_at) values (p_key, v_now);
-  return true;
+  return v_count < 5;
 end;
 $$;
+
+create or replace function public.islaryx_login_failure(p_key text)
+returns void
+language plpgsql
+security invoker
+set search_path = public
+as $
+declare v_now bigint := floor(extract(epoch from clock_timestamp()) * 1000);
+begin
+  perform pg_advisory_xact_lock(hashtextextended(p_key, 0));
+  delete from public.login_attempts where attempted_at <= v_now - 900000;
+  insert into public.login_attempts(attempt_key, attempted_at) values (p_key, v_now);
+end;
+$;
 
 create or replace function public.islaryx_login_success(p_key text)
 returns void
@@ -82,7 +94,8 @@ begin
   select role into v_actor_role from public.members where "user"=p_actor and clan=p_clan;
   if v_actor_role is null or v_actor_role not in ('commander','leader') then raise exception 'Sin permiso' using errcode='P0001'; end if;
   if not exists(select 1 from public.requests where "user"=p_target and clan=p_clan and kind=p_kind) then
-    raise exception case when p_kind='invite' then 'No hay invitación' else 'No hay solicitud' end using errcode='P0001';
+    if p_kind='invite' then raise exception 'No hay invitación' using errcode='P0001';
+    else raise exception 'No hay solicitud' using errcode='P0001'; end if;
   end if;
   if exists(select 1 from public.members where "user"=p_target) then raise exception 'Ya pertenece a un clan' using errcode='P0001'; end if;
   insert into public.members("user",clan,role) values(p_target,p_clan,'member');
@@ -100,7 +113,7 @@ as $$
 declare v_clan bigint; v_actor_role text; v_target_role text;
 begin
   select clan,role into v_clan,v_actor_role from public.members where "user"=p_actor;
-  if v_actor_role not in ('commander','leader') then raise exception 'Sin permiso' using errcode='P0001'; end if;
+  if v_actor_role is null or v_actor_role not in ('commander','leader') then raise exception 'Sin permiso' using errcode='P0001'; end if;
   select role into v_target_role from public.members where "user"=p_target and clan=v_clan;
   if v_target_role is null or (case v_actor_role when 'leader' then 4 else 3 end) <=
     (case v_target_role when 'leader' then 4 when 'commander' then 3 when 'specialist' then 2 else 1 end)
@@ -172,6 +185,7 @@ $$;
 
 grant execute on function public.islaryx_login_allowed(text) to service_role;
 grant execute on function public.islaryx_login_success(text) to service_role;
+grant execute on function public.islaryx_login_failure(text) to service_role;
 grant execute on function public.islaryx_create_clan(bigint,text,text) to service_role;
 grant execute on function public.islaryx_join(bigint,bigint) to service_role;
 grant execute on function public.islaryx_accept_request(bigint,bigint,bigint,text) to service_role;
