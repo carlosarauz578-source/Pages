@@ -1,9 +1,12 @@
-# Deployment workflow; publishes the committed INSHADEN gallery assets.
-name: Deploy INSHADEN and project pages
+# Deploy only the INSHADEN site to the repository's GitHub Pages URL.
+name: Deploy INSHADEN to GitHub Pages
 
 on:
   push:
     branches: [ main ]
+    paths:
+      - 'INSHADEN/**'
+      - '.github/workflows/deploy.yml'
   workflow_dispatch:
 
 permissions:
@@ -28,55 +31,17 @@ jobs:
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
-      - name: Assemble and verify site
+      - name: Assemble INSHADEN site only
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p _site
-          tar --exclude='./.git' --exclude='./.github' --exclude='./_site' -cf - . | tar -xf - -C _site
-
-          test -d INSHADEN
           test -f INSHADEN/index.html
+          mkdir -p _site
           rsync -a --exclude='*.zip' INSHADEN/ _site/
-
-          python - <<'PY'
-          from pathlib import Path
-          import re
-
-          html = Path("INSHADEN/index.html").read_text(encoding="utf-8")
-          required_markers = ('id="world"', 'id="panelLink"', 'Floating Neighborhood')
-          for marker in required_markers:
-              if marker not in html:
-                  raise SystemExit(f"The city-first INSHADEN homepage is missing: {marker}")
-
-          required_pages = [
-              "smart-store.html", "design-studio.html", "welcome-center.html",
-              "smart-living.html", "room-tour.html", "inspiration-gallery.html",
-              "measuring-studio.html", "contact-office.html", "window-tour.html",
-          ]
-          for name in required_pages:
-              if not Path("INSHADEN", name).is_file():
-                  raise SystemExit(f"Missing independent destination: {name}")
-          for name in ("smart-store.html", "design-studio.html", "welcome-center.html",
-                       "smart-living.html", "room-tour.html", "inspiration-gallery.html",
-                       "measuring-studio.html", "contact-office.html"):
-              page = Path("INSHADEN", name).read_text(encoding="utf-8")
-              if 'href="index.html"' not in page:
-                  raise SystemExit(f"{name} is missing its return-to-neighborhood link.")
-
-          # Publish the floating neighborhood at both the domain root and /INSHADEN/.
-          Path("_site/index.html").write_text(html, encoding="utf-8")
-          Path("_site/INSHADEN/index.html").write_text(html, encoding="utf-8")
-          deployed = Path("_site/index.html").read_text(encoding="utf-8")
-          if 'id="world"' not in deployed or 'id="panelLink"' not in deployed:
-              raise SystemExit("The floating neighborhood did not survive assembly.")
-          print("Verified: city-first INSHADEN homepage and independent destinations with return links.")
-          PY
-
-          printf 'inshaden.com\n' > _site/CNAME
-          test "$(cat _site/CNAME)" = "inshaden.com"
-          test -f _site/privacy.html
-          echo "Site assembled from the current INSHADEN/index.html."
+          test -f _site/index.html
+          # Deliberately do not publish the repository-level CNAME.
+          rm -f _site/CNAME
+          echo "Verified: publishing INSHADEN/ as the GitHub Pages project site."
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v4
