@@ -97,4 +97,4 @@ export const server=http.createServer(async(req,res)=>{
 const [cmd,arg]=process.argv.slice(2);
 if(cmd==='reviewer'){console.log(run('UPDATE users SET reviewer=1 WHERE name=?',arg).changes?'Revisor asignado':'Usuario no encontrado')}
 else if(cmd==='backup'){mkdirSync('backups',{recursive:true});const f=`backups/islaryx-${Date.now()}.db`;db.exec(`VACUUM INTO '${f}'`);console.log(f)}
-else server.listen(process.env.PORT||3000,process.env.HOST||'127.0.0.1');
+else {const port=process.env.PORT===undefined?3000:Number(process.env.PORT);server.listen(port,process.env.HOST||'127.0.0.1')}
