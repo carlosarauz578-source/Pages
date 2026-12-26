@@ -1,0 +1,35 @@
+name: Publish ISLARYX to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "islarix/islaryx-github.zip"
+      - ".github/workflows/publish-islaryx.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Extract the static website
+        run: |
+          mkdir -p ISLARYX
+          unzip -p islarix/islaryx-github.zip docs/index.html > ISLARYX/index.html
+          test -s ISLARYX/index.html
+      - name: Commit published website
+        run: |
+          if git diff --quiet -- ISLARYX/index.html; then
+            echo "ISLARYX is already up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ISLARYX/index.html
+          git commit -m "Publish ISLARYX website"
+          git push
