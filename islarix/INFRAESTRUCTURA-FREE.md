@@ -58,9 +58,11 @@ La migración debe conservar el contrato HTTP y las reglas de negocio descritas 
 - Mantener hash scrypt, sesiones con token aleatorio almacenado como SHA-256, expiración, limitación de intentos, permisos por rango, XP, eventos y respuestas HTTP.
 - Mantener las pruebas existentes y añadir pruebas de concurrencia, seguridad y fallos transaccionales.
 
-## Decisión de alojamiento de API pendiente
+## Estado de la API Supabase
 
-La base de datos Supabase está creada, pero aún no se ha elegido ni desplegado el entorno de ejecución del backend. Evaluar primero una opción compatible con el requisito de coste cero y con el modelo Node.js o una función gestionada compatible. No asumir que el plan Free cubre cualquier patrón de ejecución. No desplegar hasta verificar cuotas, secretos, conectividad y rollback.
+Se eligió Supabase Edge Functions como candidato de alojamiento y se creó un prototipo aislado en `islarix/supabase/prototypes/api/index.ts`. El prototipo contiene las 21 rutas del contrato HTTP original. Las operaciones compuestas usan funciones PostgreSQL definidas en `islarix/supabase/migrations/202612260002_api_rpcs.sql`.
+
+**Esto no equivale a una migración validada ni desplegada.** La segunda migración SQL aún no ha sido ejecutada en Supabase. No se han configurado secretos ni se ha conectado el frontend. Faltan pruebas de paridad, concurrencia, transacciones, CORS y medición real de CPU para scrypt. La guía de estado está en `islarix/supabase/prototypes/api/README.md`.
 
 ## Secuencia segura
 
@@ -88,4 +90,4 @@ Documentación y evaluación detallada: `islarix/supabase/EDGE-FUNCTIONS-EVALUAT
 
 **Condición económica innegociable:** mantener el proyecto en Free, no añadir tarjeta, no habilitar facturación ni aceptar cargos. La cuota incluida no se debe interpretar como garantía absoluta contra cobros; detenerse si el panel exige activar facturación o aceptar overages.
 
-La siguiente fase permitida es construir un prototipo aislado de la función y sus pruebas, sin desplegar, sin configurar secretos y sin conectar el frontend. No reemplazar el backend SQLite original. 
+La siguiente fase permitida es validar la migración SQL y ejecutar pruebas de integración en un entorno aislado, con datos ficticios. No desplegar, no configurar secretos de producción y no conectar el frontend hasta superar todos los criterios. No reemplazar el backend SQLite original. 
